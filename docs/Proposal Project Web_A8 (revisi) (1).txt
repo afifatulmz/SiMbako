@@ -1,0 +1,239 @@
+﻿PROPOSAL FINAL PROJECT 
+PEMROGRAMAN BERBASIS WEBSITE
+
+
+
+
+  
+
+
+
+SiMbako: Sistem Informasi  Manajemen Kemitraan Tembakau Lokal berbasis Web
+
+
+TIM PENYUSUN 
+- Amelia Nur Azizah (252410102005) 
+- Azrina Mayza Hari (252410102021) 
+- Afifatul Muthi’ah Zahidah (252410102063) 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+TAHUN AKADEMIK 
+2026
+
+
+
+
+
+
+DAFTAR ISI 
+
+
+DAFTAR ISI        2
+BAB I        3
+PENDAHULUAN        3
+1.1 Latar belakang        3
+1.2 Tujuan        4
+II. ANALISIS KEBUTUHAN SISTEM        6
+2.1 Gambaran Umum Aplikasi        6
+2.2 Identifikasi Pengguna        6
+2.3 Kebutuhan Fungsional        7
+2.4 Kebutuhan Non-Fungsional        7
+2.5 Kebutuhan Perlindungan Data Pengguna        8
+2.6 Batasan Sistem        8
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+BAB I
+PENDAHULUAN 
+
+
+1.1 Latar belakang
+Kabupaten Jember merupakan salah satu penghasil tembakau terbesar di Jawa Timur sekaligus pemasok utama tembakau cerutu kualitas ekspor di Indonesia. Dengan keunggulan  kondisi geografisnya, menjadikan Jember mampu menghasilkan varietas tembakau dengan karakteristik khusus seperti Tembakau Besuki Na-Oogst (BNO) dan Tembakau Voor-Oogst (Casturi). Dalam bisnis tembakau di Jember, kelancaran rantai pasok sangat bergantung pada hubungan kerjasama antara pengelola mitra (gudang/perusahaan) dan ribuan petani lokal. Namun, pola tata kelola administrasi dan komunikasi kemitraan hingga saat ini masih banyak yang bergantung pada pencatatan manual serta koordinasi lisan yang tidak terstruktur. Kondisi tersebut memicu berbagai masalah, seperti tingginya risiko kesalahan pendataan, keterlambatan informasi jadwal perawatan tanaman, hingga minimnya transparansi dalam penentuan kualitas dan harga saat panen. Apabila permasalahan pengelolaan data dan informasi ini terus dibiarkan, dampaknya hubungan kerjasama akan semakin tidak seimbang. Akibatnya, petani dan pengepul rawan berselisih mengenai harga, dan pasokan tembakau kualitas ekspor di Jember juga ikut terancam.
+Secara lebih spesifik, para pengelola mitra di Jember sering menghadapi kendala dalam memantau sebaran dan kondisi fisik lahan tembakau milik petani. Hal ini disebabkan oleh lokasi lahan yang tersebar di berbagai kecamatan, seperti Ambulu, Wuluhan, Kalisat, dan Mayang. Selain itu proses administrasi utama mulai dari pendaftaran lahan, penetapan jadwal tanam yang sesuai dengan iklim lokal, hingga rekapitulasi estimasi panen per jenis daun (daun kaki, daun tengah, dan daun pucuk) masih dilakukan secara manual dan terpisah. Akibatnya, pengelolaan data menjadi kurang efisien serta rentan mengalami kesalahan pencatatan maupun kehilangan data. Di sisi petani, tidak adanya media informasi yang terintegrasi menyebabkan mereka sulit memantau riwayat penilaian kualitas tembakau seperti kategori Wrapper, Binder, Filler, atau Grade A, B, dan C yang diberikan oleh petugas gudang. Untuk mengatasi kendala-kendala tersebut, diusulkan solusi berupa pengembangan aplikasi berbasis web bernama SiMbako. Platform terintegrasi ini dirancang untuk melibatkan empat kelompok pengguna utama, yaitu Admin Operator, Admin Gudangf atau Manajer Mitra, Petugas Lapangan, dan Petani Mitra. Melalui aplikasi ini, pengguna dapat menjalankan aktivitas utama berupa pemetaan digital plot lahan, penyusunan kalender jadwal tanam otomatis, pencatatan hasil panen secara real-time, hingga transparansi hasil uji kualitas daun tembakau.
+Tujuan utama dari pengembangan aplikasi web SiMbako adalah menyediakan platform pengelolaan data kemitraan tembakau yang terpusat, akurat, dan transparan bagi seluruh pemangku kepentingan. Fungsi utama yang dirancang yaitu manajemen master data petani dan lahan, penjadwalan masa tanam interaktif, modul pencatatan petik daun, hingga sistem input dan rekapitulasi kualitas tembakau yang berguna langsung dalam memangkas birokrasi manual yang lambat. Bagi pengelola mitra dan petugas lapangan, aplikasi ini mempermudah pemantauan progres tanaman serta memprediksi pasokan komoditas yang masuk ke gudang secara tepat waktu. Sementara bagi petani mitra, aplikasi ini memberikan informasi terkait transparansi kriteria penilaian mutu produk dan riwayat transaksi yang benar.
+Aplikasi berbasis web dipilih karena kemudahan akses dan fleksibilitasnya bagi semua pengguna. Baik petugas lapangan di area perkebunan maupun manajer di kantor pusat dapat membuka aplikasi ini melalui berbagai jenis perangkat seperti smartphone, tablet, maupun laptop tanpa perlu mengunduh aplikasi tambahan. Selain itu, sistem berbasis web memungkinkan pembaruan data secara langsung (real-time) dan terpusat, sehingga seluruh pihak yang terlibat selalu data terbaru yang konsisten dan valid.
+
+
+1.2 Tujuan
+1. Membangun aplikasi berbasis web yang mampu mengelola master data petani mitra, plot lahan tembakau, serta varietas tembakau lokal Jember secara terpusat.
+2. Memfasilitasi penyusunan dan pemantauan jadwal tanam tembakau secara sistematis guna mengoptimalkan tahapan pertumbuhan hingga jadwal petik daun.
+3. Menyediakan modul pencatatan volume panen per tahapan petikan daun dan transparansi penilaian grade kualitas tembakau untuk menjamin keadilan transaksi kemitraan.
+
+
+1.3 Batasan Masalah
+1. Aplikasi berfokus khusus untuk tata kelola kemitraan komoditas tembakau lokal di wilayah Kabupaten Jember dan tidak mencakup komoditas pertanian atau perkebunan di wilayah yang lain.
+2. Ruang lingkup aplikasi ini meliputi pengelolaan data petani, pemetaan lokasi dan area lahan, penjadwalan masa tanam, rekapitulasi hasil panen, serta penilaian kualitas  daun tembakau. Namun, belum mendukung fitur transaksi pembayaran secara langsung (payment gateway).
+3. Fitur pemetaan lahan hanya menggunakan peta digital interaktif (LeafletJS / OpenStreetMap) untuk menandai titik koordinat GPS dan menggambar batas area sederhana. Aplikasi ini tidak mencakup analisis citra satelit maupun penginderaan jauh. 
+4. Aplikasi dikembangkan sebagai sistem berbasis web responsif (mobile-friendly web application) yang mengharuskan adanya internet.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+II. ANALISIS KEBUTUHAN SISTEM 
+2.1 Gambaran Umum Aplikasi 
+SiMbako adalah sistem informasi manajemen kemitraan agribisnis tembakau berbasis web. Sistem ini dirancang untuk mengintegrasikan proses operasional kemitraan tembakau di Kabupaten Jember, meliputi registrasi petani, pemetaan luas dan koordinat lahan, pengaturan jadwal tanam sesuai varietas tembakau seperti Besuki Na-Oogst atau Casturi, rekapitulasi data panen, hingga penilaian kualitas tembakau basah atau kering di gudang penimbangan.
+
+
+2.2 Identifikasi Pengguna 
+Role 
+	Deskripsi & Hak Akses
+	Admin Operator
+	Mengelola akun, data akun dari semua role di Sistem Informasi tersebut.
+	Admin Gudang
+	Mengelola data varietas tembakau, menyetujui pendaftaran petani & plot lahan, mengatur acuan grade mutu, serta memantau dashboard total pasokan tembakau Jember.
+	Petugas Lapangan
+	Verifikasi fisik lahan tembakau di lapangan, mendampingi penetapan jadwal tanam, serta memasukkan data hasil inspeksi dan grading daun di gudang pengeringan.
+	Petani Mitra
+	Mengakses informasi jadwal tanam tembakau, melihat riwayat petik panen, dan mengecek hasil penimbangan serta penetapan grade kualitas produknya.
+	
+
+2.3 Kebutuhan Fungsional 
+1. F-01 (Manajemen Data Petani & Lahan Tembakau): Fitur registrasi data petani mitra dan pendataan spesifikasi lahan seperti lokasi, luas lahan, titik koordinat GPS, dan tipe tanah.
+2. F-02 (Katalog Varietas Tembakau Jember): Fitur yang berisi data spesifik komoditas tembakau seperti Besuki Na-Oogst (BNO), Voor-Oogst (Casturi), TBN, beserta karakteristik ideal dari tanaman tembakau tersebut.
+3. F-03 (Penjadwalan Tanam Tembakau): Kalender interaktif penyusunan masa tanam tembakau, mulai dari tahap pembenihan atau pembibitan, pembuatan gulutan (gulu), penanaman, pemupukan, hingga estimasi waktu panen.
+4. F-04 (Pencatatan Hasil Petik Panen): Fitur pencatatan bobot panen berdasarkan masa  petik daun tembakau seperti petik daun kaki, daun tengah, daun pucuk.
+5. F-05 (Inspeksi & Penilaian Grade Kualitas): Fitur input grading mutu daun tembakau, misalnya bagian wrapper, binder, filler, dengan grade A, B, dan C berdasarkan tingkat kelembaban, keutuhan daun, dan warna.
+6. F-06 (Pelaporan & Rekapitulasi Kemitraan): Fitur pencetakan nota rekap panen dan laporan total pasokan tembakau per wilayah per musim dalam format PDF dan Excel.
+7. F-07 (Autentikasi & Otorisasi OAuth 2.0): Fitur login menggunakan OAuth 2.0 (OpenID Connect) melalui penyedia identitas Google (Login with Google), sehingga pengguna tidak perlu membuat dan mengelola password baru. Setelah autentikasi berhasil, sistem mencocokkan email akun dengan data pengguna terdaftar untuk menentukan role (Admin Gudang, Petugas Lapangan, atau Petani Mitra) dan membatasi hak akses setiap halaman sesuai role tersebut.
+
+
+2.4 Kebutuhan Non-Fungsional 
+1. Performance: Kecepatan respon pemuatan halaman web di bawah 2 detik pada koneksi internet seluler (3G/4G/5G).
+2. Usability: Desain antarmuka responsif (Mobile-First Design) berbasis UI sederhana agar mudah dioperasikan oleh petani dan petugas lapangan di area perkebunan.
+3. Reliability: Tingkat ketersediaan sistem (availability) mencapai minimal 99% selama musim tanam dan pengeringan tembakau berlangsung.
+4. Maintainability: Pengkodean menggunakan arsitektur Model-View-Controller (MVC) yang terstruktur rapi sehingga mudah dikembangkan lebih lanjut.
+
+
+2.5 Kebutuhan Perlindungan Data Pengguna 
+1. mengenkripsi data sensitif seperti password.
+2. Penerapan token otentikasi sesi yang aman.
+3. Implementasi OAuth 2.0 menggunakan alur Authorization Code dengan PKCE, disertai parameter state untuk mencegah serangan CSRF pada proses login.
+4. Pendaftaran redirect URI secara tetap (whitelist) pada konsol penyedia OAuth, serta penyimpanan Client Secret pada environment variable di server dan bukan pada kode sumber.
+5. Verifikasi ID token (tanda tangan, issuer, audience, dan masa berlaku) di sisi server sebelum sesi pengguna dibuat, dengan cakupan data (scope) dibatasi pada openid, email, dan profile.
+6. Akun yang berhasil login melalui OAuth namun belum terdaftar atau belum disetujui Admin Gudang tidak diberikan akses ke data kemitraan.
+7. Pembersihan dan sanitasi data input pada form untuk menangkal ancaman SQL Injection (SQLi) dan Cross-Site Request Forgery (CSRF).
+
+
+2.6 Batasan Sistem 
+1. Sistem mensyaratkan koneksi internet aktif untuk melakukan sinkronisasi data inspeksi di gudang dan lapangan.
+2. Proses login memerlukan akun Google yang aktif milik pengguna dan ketersediaan layanan penyedia OAuth; pengguna tanpa akun Google perlu dibantu Admin Gudang atau Petugas Lapangan untuk membuat akun terlebih dahulu.
+3. Berkas unggahan dokumentasi fisik lahan atau kondisi daun tembakau dibatasi maksimal 5 MB per berkas (format .jpg, .png).

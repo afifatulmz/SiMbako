@@ -3,8 +3,40 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Warehouse extends Model
 {
-    //
+    protected $fillable = ['code', 'name', 'address', 'district_id', 'phone'];
+
+    public function district(): BelongsTo
+    {
+        return $this->belongsTo(District::class);
+    }
+
+    public function users(): HasMany
+    {
+        return $this->hasMany(User::class);
+    }
+
+    public function varieties(): HasMany
+    {
+        return $this->hasMany(Variety::class);
+    }
+
+    public function farmers(): HasMany
+    {
+        return $this->hasMany(Farmer::class);
+    }
+
+    public function fields(): HasMany
+    {
+        return $this->hasMany(Field::class);
+    }
+
+    public function harvests(): HasMany
+    {
+        return $this->hasMany(Harvest::class);
+    }
 }

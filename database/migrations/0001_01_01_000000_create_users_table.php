@@ -13,10 +13,22 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('warehouse_id')->nullable()->constrained('warehouses')->nullOnDelete();
             $table->string('name');
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
-            $table->string('password');
+            $table->string('password')->nullable(); // nullable: login via Google OAuth
+            $table->string('google_id')->nullable()->unique();
+            $table->string('phone', 30)->nullable();
+            $table->text('address')->nullable();
+            $table->string('pin_hash')->nullable(); // PIN alternatif untuk petugas lapangan
+            $table->string('role', 30)->default('petani'); // admin_operator | admin_gudang | petugas_lapangan | petani
+            $table->string('status', 30)->default('menunggu_persetujuan'); // menunggu_persetujuan | aktif | nonaktif | ditolak
+            $table->text('rejection_reason')->nullable();
+            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('approved_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('last_login_at')->nullable();
+            $table->softDeletes();
             $table->rememberToken();
             $table->timestamps();
         });
