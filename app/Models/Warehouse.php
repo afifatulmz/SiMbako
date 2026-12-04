@@ -39,4 +39,19 @@ class Warehouse extends Model
     {
         return $this->hasMany(Harvest::class);
     }
+
+    public function fieldOfficers(): HasMany
+    {
+        return $this->hasMany(FieldOfficer::class);
+    }
+
+    public function gradeStandards(): HasMany
+    {
+        return $this->hasMany(GradeStandard::class);
+    }
+
+    public function inspections(): HasMany
+    {
+        return $this->hasMany(Inspection::class);
+    }
 }

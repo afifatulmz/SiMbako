@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToWarehouse;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Variety extends Model
@@ -22,6 +21,7 @@ class Variety extends Model
     ];
 
     protected $casts = [
+        'duration_days' => 'integer',
         'is_active' => 'boolean',
     ];
 

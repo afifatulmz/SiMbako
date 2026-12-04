@@ -23,4 +23,9 @@ class District extends Model
     {
         return $this->hasMany(Field::class);
     }
+
+    public function fieldOfficers(): HasMany
+    {
+        return $this->hasMany(FieldOfficer::class);
+    }
 }

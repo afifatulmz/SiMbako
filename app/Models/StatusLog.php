@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Facades\Auth;
 
 class StatusLog extends Model
 {
@@ -37,11 +38,11 @@ class StatusLog extends Model
     {
         return static::create([
             'loggable_type' => $loggable->getMorphClass(),
-            'loggable_id'    => $loggable->getKey(),
-            'status'        => $status,
-            'note'          => $note,
-            'user_id'       => $userId ?? auth()->id(),
-            'created_at'    => now(),
+            'loggable_id' => $loggable->getKey(),
+            'status' => $status,
+            'note' => $note,
+            'user_id' => $userId ?? Auth::id(),
+            'created_at' => now(),
         ]);
     }
 }

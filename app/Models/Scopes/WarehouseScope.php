@@ -18,6 +18,6 @@ class WarehouseScope implements Scope
             return;
         }
 
-        $builder->where($model->getTable() . '.warehouse_id', $user->warehouse_id);
+        $builder->where($model->qualifyColumn('warehouse_id'), $user->warehouse_id);
     }
 }

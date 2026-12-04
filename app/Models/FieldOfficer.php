@@ -36,6 +36,6 @@ class FieldOfficer extends Model
 
     public function verifiedFields(): HasMany
     {
-        return $this->hasMany(Field::class, 'verified_by');
+        return $this->hasMany(Field::class, 'verified_by', 'user_id');
     }
 }
