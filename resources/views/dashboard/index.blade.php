@@ -85,7 +85,7 @@
                 <h2 class="mb-4 font-semibold text-neutral-900">Pasokan per Tahap Petik Daun</h2>
                 @php
                     $stages = ['kaki' => 'Daun Kaki', 'tengah' => 'Daun Tengah', 'pucuk' => 'Daun Pucuk'];
-                    $maxStage = max(1, ...array_map(fn ($v) => (float) $v, $supplyByStage ?: [1]));
+                    $maxStage = max(1, (float) ($supplyByStage ? max($supplyByStage) : 0));
                 @endphp
                 <div class="space-y-3">
                     @foreach ($stages as $key => $label)
