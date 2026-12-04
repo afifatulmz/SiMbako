@@ -6,12 +6,39 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') — SiMbako</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @stack('styles')
 </head>
 <body class="min-h-screen bg-neutral-100 font-sans text-neutral-800 antialiased">
-<div class="flex min-h-screen">
+@php
+    $authUser = auth()->user();
+    $activeSeason = \App\Models\Season::where('is_active', true)->first();
+    $roleLabels = [
+        'admin_operator' => 'Admin Operator',
+        'admin_gudang' => 'Admin Gudang',
+        'petugas_lapangan' => 'Petugas Lapangan',
+        'petani' => 'Petani Mitra',
+    ];
+    $menu = [
+        ['Dashboard', 'dashboard', 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6', ['admin_operator', 'admin_gudang', 'petugas_lapangan', 'petani']],
+        ['Petani Mitra', 'farmers.index', 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z', ['admin_operator', 'admin_gudang', 'petugas_lapangan', 'petani']],
+        ['Lahan Tembakau', 'fields.index', 'M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7', ['admin_operator', 'admin_gudang', 'petugas_lapangan', 'petani']],
+        ['Jadwal Tanam', 'schedules.index', 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z', ['admin_operator', 'admin_gudang', 'petugas_lapangan', 'petani']],
+        ['Setoran Panen', 'harvests.index', 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2', ['admin_operator', 'admin_gudang', 'petugas_lapangan', 'petani']],
+        ['Grading Mutu', 'inspections.index', 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', ['admin_operator', 'admin_gudang', 'petugas_lapangan', 'petani']],
+        ['Varietas', 'varieties.index', 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253', ['admin_operator', 'admin_gudang', 'petugas_lapangan', 'petani']],
+        ['Standar Grade', 'grade-standards.index', 'M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3', ['admin_operator', 'admin_gudang', 'petugas_lapangan', 'petani']],
+        ['Musim Tanam', 'seasons.index', 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z', ['admin_operator', 'admin_gudang', 'petugas_lapangan', 'petani']],
+        ['Laporan', 'reports.index', 'M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z', ['admin_operator', 'admin_gudang', 'petugas_lapangan', 'petani']],
+        ['Manajemen Akun', 'users.index', 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197', ['admin_operator', 'admin_gudang']],
+        ['Kecamatan', 'districts.index', 'M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z', ['admin_operator']],
+        ['Gudang Mitra', 'warehouses.index', 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5', ['admin_operator']],
+    ];
+    $visibleMenu = array_filter($menu, fn ($item) => $authUser && in_array($authUser->role, $item[3], true));
+@endphp
 
-    {{-- ===== Sidebar ===== --}}
-    <aside class="hidden w-64 shrink-0 flex-col bg-emerald-900 text-emerald-50 md:flex">
+<div class="flex min-h-screen">
+    {{-- Sidebar Desktop --}}
+    <aside class="hidden w-64 shrink-0 flex-col bg-emerald-950 text-emerald-50 md:flex">
         <div class="flex items-center gap-3 border-b border-emerald-800 px-5 py-5">
             <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-lg font-bold">S</div>
             <div>
@@ -20,40 +47,37 @@
             </div>
         </div>
 
-        <nav class="flex-1 space-y-1 px-3 py-4 text-sm">
-            @php
-                $menu = [
-                    ['Dashboard', 'dashboard', 'M3 12h18M3 6h18M3 18h18'],
-                    ['Data Petani', 'farmers.index', 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z'],
-                    ['Lahan Tembakau', 'fields.index', 'M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7'],
-                    ['Jadwal Tanam', 'seasons.index', 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
-                    ['Panen', 'harvests.index', 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10'],
-                    ['Grading Mutu', 'inspections.index', 'M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z'],
-                    ['Laporan', 'reports.index', 'M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
-                ];
-            @endphp
-            @foreach ($menu as [$label, $route, $icon])
-                <a href="{{ \Illuminate\Support\Facades\Route::has($route) ? route($route) : '#' }}"
-                   class="flex items-center gap-3 rounded-lg px-3 py-2 transition hover:bg-emerald-800 {{ request()->routeIs(str($route)->beforeLast('.').'*') ? 'bg-emerald-800 font-semibold' : '' }}">
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+        <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4 text-sm">
+            @foreach ($visibleMenu as [$label, $route, $icon, $roles])
+                <a href="{{ route($route) }}"
+                   class="flex items-center gap-3 rounded-lg px-3 py-2 transition hover:bg-emerald-800 {{ request()->routeIs(str($route)->beforeLast('.').'*') ? 'bg-emerald-800 font-semibold text-white' : 'text-emerald-100' }}">
+                    <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                         <path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/>
                     </svg>
-                    {{ $label }}
+                    <span>{{ $label }}</span>
                 </a>
             @endforeach
         </nav>
 
-        {{-- Info gudang aktif --}}
         <div class="border-t border-emerald-800 px-5 py-4 text-xs text-emerald-300">
-            <p class="font-semibold text-emerald-100">Gudang Jember</p>
-            <p>Musim tanam aktif: —</p>
+            <p class="font-semibold text-emerald-100">{{ $authUser?->warehouse?->name ?? 'Lintas Gudang (Pusat)' }}</p>
+            <p class="mt-0.5">Musim: {{ $activeSeason?->name ?? 'Belum ada musim aktif' }}</p>
+            @if ($authUser?->isRole('petugas_lapangan') && $authUser?->fieldOfficer?->district)
+                <p class="mt-0.5 text-emerald-200">Wilayah: {{ $authUser->fieldOfficer->district->name }}</p>
+            @endif
         </div>
     </aside>
 
-    {{-- ===== Konten ===== --}}
-    <div class="flex min-w-0 flex-1 flex-col">
-        <header class="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-neutral-200 bg-white px-4 py-3 md:px-6">
+    {{-- Konten Utama --}}
+    <div class="flex min-w-0 flex-1 flex-col pb-20 md:pb-0">
+        <header class="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-neutral-200 bg-white px-4 py-3 md:px-6">
             <div class="flex items-center gap-3 md:hidden">
+                <button type="button" onclick="document.getElementById('mobile-drawer').classList.toggle('hidden')"
+                        class="rounded-lg border border-neutral-200 p-2 text-neutral-700" aria-label="Buka menu">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
                 <span class="font-bold text-emerald-900">SiMbako</span>
             </div>
 
@@ -63,26 +87,72 @@
 
             <div class="flex items-center gap-3">
                 <div class="text-right text-sm">
-                    <p class="font-semibold leading-tight">{{ auth()->user()?->name ?? 'Tamu (mode demo)' }}</p>
-                    <p class="text-xs capitalize text-neutral-500">{{ auth()->user()?->role ?? 'belum login' }}</p>
+                    <p class="font-semibold leading-tight">{{ $authUser?->name }}</p>
+                    <p class="text-xs text-neutral-500">{{ $roleLabels[$authUser?->role] ?? $authUser?->role }}</p>
                 </div>
-                <div class="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-100 font-semibold text-emerald-800">
-                    {{ mb_strtoupper(mb_substr(auth()->user()?->name ?? 'S', 0, 1)) }}
-                </div>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="rounded-lg border border-neutral-200 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50">
+                        Keluar
+                    </button>
+                </form>
             </div>
         </header>
 
+        {{-- Drawer Mobile --}}
+        <div id="mobile-drawer" class="hidden border-b border-emerald-800 bg-emerald-950 px-4 py-3 text-emerald-50 md:hidden">
+            <div class="grid grid-cols-2 gap-2 text-sm">
+                @foreach ($visibleMenu as [$label, $route, $icon, $roles])
+                    <a href="{{ route($route) }}"
+                       class="flex items-center gap-2 rounded-lg px-3 py-2 {{ request()->routeIs(str($route)->beforeLast('.').'*') ? 'bg-emerald-800 font-semibold' : 'bg-emerald-900/50' }}">
+                        <span class="truncate">{{ $label }}</span>
+                    </a>
+                @endforeach
+            </div>
+        </div>
+
         <main class="flex-1 p-4 md:p-6">
             @if (session('status'))
-                <div class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
                     {{ session('status') }}
                 </div>
             @endif
 
-            {{ $slot ?? '' }}
+            @if ($errors->any())
+                <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                    <p class="font-semibold">Periksa kembali input Anda:</p>
+                    <ul class="mt-1 list-disc pl-5">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             @yield('content')
         </main>
     </div>
 </div>
+
+{{-- Bottom Navigation Mobile-First --}}
+<nav class="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-neutral-200 bg-white text-[11px] text-neutral-600 md:hidden">
+    <a href="{{ route('dashboard') }}" class="flex flex-col items-center py-2 {{ request()->routeIs('dashboard') ? 'font-semibold text-emerald-700' : '' }}">
+        <span>Dasbor</span>
+    </a>
+    <a href="{{ route('farmers.index') }}" class="flex flex-col items-center py-2 {{ request()->routeIs('farmers.*') ? 'font-semibold text-emerald-700' : '' }}">
+        <span>Petani</span>
+    </a>
+    <a href="{{ route('fields.index') }}" class="flex flex-col items-center py-2 {{ request()->routeIs('fields.*') ? 'font-semibold text-emerald-700' : '' }}">
+        <span>Lahan</span>
+    </a>
+    <a href="{{ route('schedules.index') }}" class="flex flex-col items-center py-2 {{ request()->routeIs('schedules.*') ? 'font-semibold text-emerald-700' : '' }}">
+        <span>Jadwal</span>
+    </a>
+    <a href="{{ route('harvests.index') }}" class="flex flex-col items-center py-2 {{ request()->routeIs('harvests.*') ? 'font-semibold text-emerald-700' : '' }}">
+        <span>Panen</span>
+    </a>
+</nav>
+
+@stack('scripts')
 </body>
 </html>

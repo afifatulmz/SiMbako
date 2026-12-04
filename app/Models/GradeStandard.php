@@ -17,6 +17,7 @@ class GradeStandard extends Model
         'max_moisture',
         'min_integrity',
         'color_criteria',
+        'reference_price_per_kg',
         'description',
         'is_active',
     ];
@@ -25,6 +26,7 @@ class GradeStandard extends Model
         'min_moisture' => 'decimal:2',
         'max_moisture' => 'decimal:2',
         'min_integrity' => 'decimal:2',
-        'is_active'    => 'boolean',
+        'reference_price_per_kg' => 'decimal:2',
+        'is_active' => 'boolean',
     ];
 }

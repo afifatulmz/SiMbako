@@ -54,4 +54,9 @@ class Warehouse extends Model
     {
         return $this->hasMany(Inspection::class);
     }
+
+    public function plantingSchedules(): HasMany
+    {
+        return $this->hasMany(PlantingSchedule::class);
+    }
 }

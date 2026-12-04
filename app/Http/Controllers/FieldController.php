@@ -1,0 +1,258 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\District;
+use App\Models\Farmer;
+use App\Models\Field;
+use App\Models\Season;
+use App\Models\StatusLog;
+use App\Models\Variety;
+use App\Services\PlantingScheduleGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class FieldController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $this->authorize('viewAny', Field::class);
+
+        $user = $request->user();
+
+        $fields = Field::with(['farmer', 'district', 'variety', 'season', 'warehouse'])
+            ->forUser($user)
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')->toString()))
+            ->when($request->filled('district_id'), fn ($q) => $q->where('district_id', $request->integer('district_id')))
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        $districts = District::orderBy('name')->get();
+
+        return view('fields.index', compact('fields', 'districts'));
+    }
+
+    public function create(Request $request): View
+    {
+        $this->authorize('create', Field::class);
+
+        return view('fields.form', $this->formData($request, new Field));
+    }
+
+    public function store(Request $request, PlantingScheduleGenerator $generator): RedirectResponse
+    {
+        $this->authorize('create', Field::class);
+
+        $user = $request->user();
+        $validated = $this->validateField($request);
+
+        $farmer = Farmer::forUser($user)->findOrFail($validated['farmer_id']);
+
+        if ($user->isRole('petugas_lapangan') && $user->fieldOfficer?->district_id) {
+            $validated['district_id'] = $user->fieldOfficer->district_id;
+        }
+
+        $boundary = ! empty($validated['boundary'])
+            ? json_decode($validated['boundary'], true)
+            : null;
+
+        $photoPath = $request->hasFile('photo')
+            ? $request->file('photo')->store('fields', 'public')
+            : null;
+
+        $field = DB::transaction(function () use ($user, $farmer, $validated, $boundary, $photoPath, $generator): Field {
+            $status = $user->isRole('admin_gudang') ? 'disetujui' : 'menunggu_verifikasi';
+
+            $field = Field::create([
+                'warehouse_id' => $farmer->warehouse_id,
+                'farmer_id' => $farmer->id,
+                'district_id' => $validated['district_id'],
+                'season_id' => $validated['season_id'] ?? null,
+                'variety_id' => $validated['variety_id'] ?? null,
+                'name' => $validated['name'],
+                'soil_type' => $validated['soil_type'] ?? null,
+                'area_ha' => $validated['area_ha'] ?? null,
+                'latitude' => $validated['latitude'] ?? null,
+                'longitude' => $validated['longitude'] ?? null,
+                'boundary' => $boundary,
+                'planting_date' => $validated['planting_date'] ?? null,
+                'photo_path' => $photoPath,
+                'status' => $status,
+                'verified_by' => $status === 'disetujui' ? $user->id : null,
+                'verified_at' => $status === 'disetujui' ? now() : null,
+            ]);
+
+            StatusLog::log($field, $status, 'Data lahan didaftarkan oleh '.$user->name, $user->id);
+
+            if ($status === 'disetujui' && $field->planting_date) {
+                $generator->generateForField($field->load('variety'));
+            }
+
+            return $field;
+        });
+
+        return redirect()->route('fields.show', $field)->with('status', 'Data lahan tembakau berhasil disimpan.');
+    }
+
+    public function show(Field $field): View
+    {
+        $this->authorize('view', $field);
+
+        $field->load([
+            'farmer',
+            'district',
+            'season',
+            'variety',
+            'verifier',
+            'plantingSchedules',
+            'harvests.inspections',
+            'statusLogs.user',
+        ]);
+
+        return view('fields.show', compact('field'));
+    }
+
+    public function edit(Request $request, Field $field): View
+    {
+        $this->authorize('update', $field);
+
+        return view('fields.form', $this->formData($request, $field));
+    }
+
+    public function update(Request $request, Field $field, PlantingScheduleGenerator $generator): RedirectResponse
+    {
+        $this->authorize('update', $field);
+
+        $user = $request->user();
+        $validated = $this->validateField($request);
+        $farmer = Farmer::forUser($user)->findOrFail($validated['farmer_id']);
+
+        if ($user->isRole('petugas_lapangan') && $user->fieldOfficer?->district_id) {
+            $validated['district_id'] = $user->fieldOfficer->district_id;
+        }
+
+        $boundary = ! empty($validated['boundary'])
+            ? json_decode($validated['boundary'], true)
+            : null;
+
+        $photoPath = $field->photo_path;
+        if ($request->hasFile('photo')) {
+            if ($photoPath) {
+                Storage::disk('public')->delete($photoPath);
+            }
+            $photoPath = $request->file('photo')->store('fields', 'public');
+        }
+
+        DB::transaction(function () use ($field, $farmer, $validated, $boundary, $photoPath, $generator): void {
+            $field->update([
+                'farmer_id' => $farmer->id,
+                'district_id' => $validated['district_id'],
+                'season_id' => $validated['season_id'] ?? null,
+                'variety_id' => $validated['variety_id'] ?? null,
+                'name' => $validated['name'],
+                'soil_type' => $validated['soil_type'] ?? null,
+                'area_ha' => $validated['area_ha'] ?? null,
+                'latitude' => $validated['latitude'] ?? null,
+                'longitude' => $validated['longitude'] ?? null,
+                'boundary' => $boundary,
+                'planting_date' => $validated['planting_date'] ?? null,
+                'photo_path' => $photoPath,
+            ]);
+
+            if ($field->status === 'disetujui' && $field->planting_date && ! $field->plantingSchedules()->exists()) {
+                $generator->generateForField($field->load('variety'));
+            }
+        });
+
+        return redirect()->route('fields.show', $field)->with('status', 'Data lahan berhasil diperbarui.');
+    }
+
+    public function verify(Request $request, Field $field, PlantingScheduleGenerator $generator): RedirectResponse
+    {
+        $this->authorize('verify', $field);
+
+        $validated = $request->validate([
+            'status' => ['required', Rule::in(['disetujui', 'ditolak'])],
+            'planting_date' => ['nullable', 'date'],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        if ($validated['status'] === 'ditolak' && empty(trim((string) ($validated['note'] ?? '')))) {
+            return back()->withErrors(['note' => 'Alasan penolakan wajib diisi.']);
+        }
+
+        DB::transaction(function () use ($request, $field, $validated, $generator): void {
+            $field->update([
+                'status' => $validated['status'],
+                'planting_date' => $validated['planting_date'] ?? $field->planting_date,
+                'verified_by' => $request->user()->id,
+                'verified_at' => now(),
+            ]);
+
+            StatusLog::log($field, $validated['status'], $validated['note'] ?? null, $request->user()->id);
+
+            if ($validated['status'] === 'disetujui' && $field->planting_date) {
+                $generator->generateForField($field->load('variety'));
+            }
+        });
+
+        return redirect()->route('fields.show', $field)->with('status', 'Status verifikasi lahan berhasil diperbarui.');
+    }
+
+    public function destroy(Field $field): RedirectResponse
+    {
+        $this->authorize('delete', $field);
+
+        if ($field->photo_path) {
+            Storage::disk('public')->delete($field->photo_path);
+        }
+
+        $field->delete();
+
+        return redirect()->route('fields.index')->with('status', 'Data lahan berhasil dihapus.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateField(Request $request): array
+    {
+        return $request->validate([
+            'farmer_id' => ['required', 'exists:farmers,id'],
+            'district_id' => ['required', 'exists:districts,id'],
+            'season_id' => ['nullable', 'exists:seasons,id'],
+            'variety_id' => ['nullable', 'exists:varieties,id'],
+            'name' => ['required', 'string', 'max:255'],
+            'soil_type' => ['nullable', 'string', 'max:50'],
+            'area_ha' => ['nullable', 'numeric', 'min:0.01', 'max:10000'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'boundary' => ['nullable', 'json'],
+            'planting_date' => ['nullable', 'date'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function formData(Request $request, Field $field): array
+    {
+        $user = $request->user();
+
+        return [
+            'field' => $field,
+            'farmers' => Farmer::forUser($user)->orderBy('full_name')->get(),
+            'districts' => $user->isRole('petugas_lapangan') && $user->fieldOfficer?->district_id
+                ? District::where('id', $user->fieldOfficer->district_id)->get()
+                : District::orderBy('name')->get(),
+            'seasons' => Season::orderByDesc('is_active')->orderByDesc('start_date')->get(),
+            'varieties' => Variety::where('is_active', true)->orderBy('name')->get(),
+        ];
+    }
+}

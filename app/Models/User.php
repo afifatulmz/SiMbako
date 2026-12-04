@@ -64,6 +64,16 @@ class User extends Authenticatable
         return $this->hasMany(Field::class, 'verified_by');
     }
 
+    public function recordedHarvests(): HasMany
+    {
+        return $this->hasMany(Harvest::class, 'recorded_by');
+    }
+
+    public function inspections(): HasMany
+    {
+        return $this->hasMany(Inspection::class, 'inspector_id');
+    }
+
     public function isRole(string ...$roles): bool
     {
         return in_array($this->role, $roles, true);

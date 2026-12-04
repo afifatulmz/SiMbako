@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToWarehouse;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,6 +17,7 @@ class Harvest extends Model
         'warehouse_id',
         'field_id',
         'season_id',
+        'note_number',
         'harvest_date',
         'leaf_stage',   // kaki | tengah | pucuk
         'weight_kg',
@@ -24,8 +27,37 @@ class Harvest extends Model
 
     protected $casts = [
         'harvest_date' => 'date',
-        'weight_kg'    => 'decimal:2',
+        'weight_kg' => 'decimal:2',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Harvest $harvest): void {
+            if (empty($harvest->note_number)) {
+                $date = $harvest->harvest_date instanceof CarbonInterface
+                    ? $harvest->harvest_date
+                    : now();
+                $harvest->note_number = static::generateNoteNumber($date);
+            }
+        });
+    }
+
+    public static function generateNoteNumber(?CarbonInterface $date = null): string
+    {
+        $date ??= now();
+        $prefix = 'NT-'.$date->format('Ym').'-';
+
+        $latest = static::withoutGlobalScopes()
+            ->where('note_number', 'like', $prefix.'%')
+            ->orderByDesc('note_number')
+            ->value('note_number');
+
+        $nextSequence = $latest
+            ? ((int) substr($latest, strlen($prefix))) + 1
+            : 1;
+
+        return $prefix.str_pad((string) $nextSequence, 4, '0', STR_PAD_LEFT);
+    }
 
     public function field(): BelongsTo
     {
@@ -45,5 +77,40 @@ class Harvest extends Model
     public function inspections(): HasMany
     {
         return $this->hasMany(Inspection::class);
+    }
+
+    public function sortedWeight(): float
+    {
+        if ($this->relationLoaded('inspections')) {
+            return (float) $this->inspections->sum('weight_kg');
+        }
+
+        return (float) $this->inspections()->sum('weight_kg');
+    }
+
+    public function weightVariance(): float
+    {
+        return round((float) $this->weight_kg - $this->sortedWeight(), 2);
+    }
+
+    public function scopeForUser(Builder $query, User $user): Builder
+    {
+        if ($user->role === 'petugas_lapangan') {
+            $districtId = $user->fieldOfficer?->district_id;
+
+            return $districtId
+                ? $query->whereHas('field', fn (Builder $q) => $q->where('district_id', $districtId))
+                : $query->whereRaw('1 = 0');
+        }
+
+        if ($user->role === 'petani') {
+            $farmerId = $user->farmer?->id;
+
+            return $farmerId
+                ? $query->whereHas('field', fn (Builder $q) => $q->where('farmer_id', $farmerId))
+                : $query->whereRaw('1 = 0');
+        }
+
+        return $query;
     }
 }

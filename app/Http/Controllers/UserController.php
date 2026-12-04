@@ -1,0 +1,242 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\District;
+use App\Models\Farmer;
+use App\Models\FieldOfficer;
+use App\Models\StatusLog;
+use App\Models\User;
+use App\Models\Warehouse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class UserController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $this->authorize('viewAny', User::class);
+
+        $actor = $request->user();
+
+        $usersQuery = User::with(['warehouse', 'fieldOfficer.district', 'farmer'])
+            ->orderByRaw("CASE WHEN status = 'menunggu_persetujuan' THEN 0 ELSE 1 END")
+            ->orderBy('name');
+
+        if ($actor->isRole('admin_gudang')) {
+            $usersQuery->where(function ($query) use ($actor): void {
+                $query->where(function ($q) use ($actor): void {
+                    $q->where('warehouse_id', $actor->warehouse_id)
+                        ->whereIn('role', ['petugas_lapangan', 'petani']);
+                })->orWhere(function ($q): void {
+                    $q->where('status', 'menunggu_persetujuan')
+                        ->whereIn('role', ['petugas_lapangan', 'petani']);
+                });
+            });
+        }
+
+        $users = $usersQuery->paginate(15)->withQueryString();
+        $warehouses = Warehouse::orderBy('name')->get();
+        $districts = District::orderBy('name')->get();
+
+        return view('users.index', compact('users', 'warehouses', 'districts'));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $this->authorize('create', User::class);
+
+        $actor = $request->user();
+        $allowedRoles = $actor->isRole('admin_operator')
+            ? ['admin_gudang', 'petugas_lapangan', 'petani']
+            : ['petugas_lapangan', 'petani'];
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['nullable', 'string', 'min:8'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'address' => ['nullable', 'string'],
+            'role' => ['required', Rule::in($allowedRoles)],
+            'warehouse_id' => [
+                Rule::requiredIf($actor->isRole('admin_operator')),
+                'nullable',
+                'exists:warehouses,id',
+            ],
+            'district_id' => ['nullable', 'exists:districts,id'],
+            'employee_no' => ['nullable', 'string', 'max:30', 'unique:field_officers,employee_no'],
+        ]);
+
+        $warehouseId = $actor->isRole('admin_gudang')
+            ? $actor->warehouse_id
+            : (int) $validated['warehouse_id'];
+
+        DB::transaction(function () use ($actor, $validated, $warehouseId): void {
+            $newUser = User::create([
+                'warehouse_id' => $warehouseId,
+                'name' => $validated['name'],
+                'email' => strtolower($validated['email']),
+                'password' => $validated['password'] ?: null,
+                'phone' => $validated['phone'] ?? null,
+                'address' => $validated['address'] ?? null,
+                'role' => $validated['role'],
+                'status' => 'aktif',
+                'created_by' => $actor->id,
+                'approved_by' => $actor->id,
+            ]);
+
+            if ($validated['role'] === 'petugas_lapangan') {
+                FieldOfficer::create([
+                    'warehouse_id' => $warehouseId,
+                    'user_id' => $newUser->id,
+                    'district_id' => $validated['district_id'] ?? null,
+                    'employee_no' => $validated['employee_no'] ?: ('PL-'.str_pad((string) $newUser->id, 4, '0', STR_PAD_LEFT)),
+                    'phone' => $validated['phone'] ?? null,
+                ]);
+            }
+
+            if ($validated['role'] === 'petani') {
+                $existingFarmer = Farmer::withoutGlobalScopes()
+                    ->where('email', $newUser->email)
+                    ->whereNull('user_id')
+                    ->first();
+
+                if ($existingFarmer) {
+                    $existingFarmer->update([
+                        'user_id' => $newUser->id,
+                        'status' => 'aktif',
+                    ]);
+                } else {
+                    Farmer::create([
+                        'warehouse_id' => $warehouseId,
+                        'user_id' => $newUser->id,
+                        'district_id' => $validated['district_id'] ?? null,
+                        'code' => 'PTN-'.str_pad((string) $newUser->id, 4, '0', STR_PAD_LEFT),
+                        'full_name' => $newUser->name,
+                        'email' => $newUser->email,
+                        'phone' => $newUser->phone,
+                        'address' => $newUser->address,
+                        'status' => 'aktif',
+                    ]);
+                }
+            }
+
+            StatusLog::log($newUser, 'aktif', 'Akun dibuat dan diaktifkan oleh '.$actor->name, $actor->id);
+        });
+
+        return redirect()->route('users.index')->with('status', 'Akun pengguna berhasil dibuat.');
+    }
+
+    public function approve(Request $request, User $user): RedirectResponse
+    {
+        $this->authorize('update', $user);
+
+        $actor = $request->user();
+        $allowedRoles = $actor->isRole('admin_operator')
+            ? ['admin_gudang', 'petugas_lapangan', 'petani']
+            : ['petugas_lapangan', 'petani'];
+
+        $validated = $request->validate([
+            'action' => ['required', Rule::in(['approve', 'reject', 'deactivate'])],
+            'role' => ['nullable', Rule::in($allowedRoles)],
+            'warehouse_id' => ['nullable', 'exists:warehouses,id'],
+            'district_id' => ['nullable', 'exists:districts,id'],
+            'rejection_reason' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        if ($validated['action'] === 'reject' && empty(trim((string) ($validated['rejection_reason'] ?? '')))) {
+            return back()->withErrors(['rejection_reason' => 'Alasan penolakan wajib diisi.']);
+        }
+
+        $targetRole = $validated['role'] ?? $user->role;
+        $targetWarehouseId = $actor->isRole('admin_gudang')
+            ? $actor->warehouse_id
+            : ($validated['warehouse_id'] ?? $user->warehouse_id);
+
+        if ($validated['action'] === 'approve' && $targetRole !== 'admin_operator' && ! $targetWarehouseId) {
+            return back()->withErrors(['warehouse_id' => 'Gudang mitra wajib dipilih saat menyetujui akun.']);
+        }
+
+        DB::transaction(function () use ($actor, $user, $validated, $targetRole, $targetWarehouseId): void {
+            if ($validated['action'] === 'approve') {
+                $user->update([
+                    'warehouse_id' => $targetWarehouseId,
+                    'role' => $targetRole,
+                    'status' => 'aktif',
+                    'rejection_reason' => null,
+                    'approved_by' => $actor->id,
+                ]);
+
+                if ($targetRole === 'petugas_lapangan') {
+                    FieldOfficer::updateOrCreate(
+                        ['user_id' => $user->id],
+                        [
+                            'warehouse_id' => $targetWarehouseId,
+                            'district_id' => $validated['district_id'] ?? $user->fieldOfficer?->district_id,
+                            'employee_no' => $user->fieldOfficer?->employee_no ?? ('PL-'.str_pad((string) $user->id, 4, '0', STR_PAD_LEFT)),
+                            'phone' => $user->phone,
+                        ]
+                    );
+                }
+
+                if ($targetRole === 'petani') {
+                    $farmer = Farmer::withoutGlobalScopes()
+                        ->where('user_id', $user->id)
+                        ->orWhere('email', $user->email)
+                        ->first();
+
+                    if ($farmer) {
+                        $farmer->update([
+                            'warehouse_id' => $targetWarehouseId,
+                            'user_id' => $user->id,
+                            'district_id' => $validated['district_id'] ?? $farmer->district_id,
+                            'status' => 'aktif',
+                        ]);
+                    } else {
+                        Farmer::create([
+                            'warehouse_id' => $targetWarehouseId,
+                            'user_id' => $user->id,
+                            'district_id' => $validated['district_id'] ?? null,
+                            'code' => 'PTN-'.str_pad((string) $user->id, 4, '0', STR_PAD_LEFT),
+                            'full_name' => $user->name,
+                            'email' => $user->email,
+                            'phone' => $user->phone,
+                            'address' => $user->address,
+                            'status' => 'aktif',
+                        ]);
+                    }
+                }
+
+                StatusLog::log($user, 'aktif', 'Akun disetujui oleh '.$actor->name, $actor->id);
+            } elseif ($validated['action'] === 'reject') {
+                $user->update([
+                    'status' => 'ditolak',
+                    'rejection_reason' => $validated['rejection_reason'],
+                    'approved_by' => $actor->id,
+                ]);
+
+                StatusLog::log($user, 'ditolak', $validated['rejection_reason'], $actor->id);
+            } else {
+                $user->update([
+                    'status' => 'nonaktif',
+                ]);
+
+                StatusLog::log($user, 'nonaktif', 'Akun dinonaktifkan oleh '.$actor->name, $actor->id);
+            }
+        });
+
+        return redirect()->route('users.index')->with('status', 'Status akun pengguna berhasil diperbarui.');
+    }
+
+    public function destroy(User $user): RedirectResponse
+    {
+        $this->authorize('delete', $user);
+
+        $user->delete();
+
+        return redirect()->route('users.index')->with('status', 'Akun pengguna berhasil dihapus.');
+    }
+}
