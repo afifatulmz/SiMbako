@@ -16,8 +16,34 @@ class GoogleOAuthLinkingTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_missing_or_invalid_google_oauth_credentials_redirects_back_with_warning(): void
+    {
+        config([
+            'services.google.client_id' => 'dummy-client-id',
+            'services.google.client_secret' => 'Gdummy-client-secret',
+        ]);
+
+        $this->get(route('auth.google'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('oauth');
+
+        config([
+            'services.google.client_id' => null,
+            'services.google.client_secret' => null,
+        ]);
+
+        $this->get(route('auth.google'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('oauth');
+    }
+
     public function test_preregistered_farmer_is_auto_linked_and_activated_on_google_login(): void
     {
+        config([
+            'services.google.client_id' => 'dummy-client-id',
+            'services.google.client_secret' => 'dummy-client-secret',
+        ]);
+
         $district = District::create(['name' => 'Ambulu']);
         $warehouse = Warehouse::create(['code' => 'GDG-01', 'name' => 'Gudang Ambulu', 'district_id' => $district->id]);
 
@@ -60,6 +86,11 @@ class GoogleOAuthLinkingTest extends TestCase
 
     public function test_unregistered_google_user_gets_pending_status_and_is_blocked_from_operational_routes(): void
     {
+        config([
+            'services.google.client_id' => 'dummy-client-id',
+            'services.google.client_secret' => 'dummy-client-secret',
+        ]);
+
         $socialiteUser = Mockery::mock(SocialiteUser::class);
         $socialiteUser->shouldReceive('getId')->andReturn('google-uid-new');
         $socialiteUser->shouldReceive('getEmail')->andReturn('orang.baru@gmail.com');
@@ -80,5 +111,33 @@ class GoogleOAuthLinkingTest extends TestCase
 
         $this->actingAs($user)->get(route('dashboard'))->assertRedirect(route('pending-approval'));
         $this->actingAs($user)->get(route('farmers.index'))->assertRedirect(route('pending-approval'));
+    }
+
+    public function test_local_testing_panel_and_quick_login_work_only_in_local_environment(): void
+    {
+        $operator = User::create([
+            'name' => 'Admin Operator',
+            'email' => 'op-local@simbako.id',
+            'role' => 'admin_operator',
+            'status' => 'aktif',
+        ]);
+
+        $this->post(route('login.demo'), ['user_id' => $operator->id])->assertNotFound();
+
+        app()->detectEnvironment(fn () => 'local');
+
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('Login Pengujian Lokal')
+            ->assertSee('admin_operator');
+
+        $this->withSession(['_token' => 'local-test-token'])
+            ->post(route('login.demo'), [
+                '_token' => 'local-test-token',
+                'user_id' => $operator->id,
+            ])
+            ->assertRedirect(route('dashboard'));
+
+        $this->assertAuthenticatedAs($operator);
     }
 }

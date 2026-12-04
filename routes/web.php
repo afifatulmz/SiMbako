@@ -26,7 +26,8 @@ Route::middleware('guest')->group(function (): void {
     Route::get('/login', [GoogleAuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [GoogleAuthController::class, 'loginWithPassword'])->name('login.password');
     Route::post('/login/demo', [GoogleAuthController::class, 'quickDemoLogin'])->name('login.demo');
-    Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google');
+    Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google');
+    Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
     Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
 });
 

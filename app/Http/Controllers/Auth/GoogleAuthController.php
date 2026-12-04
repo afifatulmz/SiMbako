@@ -23,19 +23,33 @@ class GoogleAuthController extends Controller
                 : redirect()->route('pending-approval');
         }
 
-        $demoUsers = app()->environment('local')
-            ? User::withoutGlobalScopes()
+        $demoUsers = collect();
+        if (app()->environment('local')) {
+            $usersByRole = User::withoutGlobalScopes()
                 ->where('status', 'aktif')
                 ->whereIn('role', ['admin_operator', 'admin_gudang', 'petugas_lapangan', 'petani'])
-                ->orderBy('role')
                 ->get(['id', 'name', 'email', 'role'])
-            : collect();
+                ->keyBy('role');
 
-        return view('auth.login', compact('demoUsers'));
+            $demoUsers = collect(['admin_operator', 'admin_gudang', 'petugas_lapangan', 'petani'])
+                ->map(fn (string $role) => $usersByRole->get($role))
+                ->filter()
+                ->values();
+        }
+
+        $hasGoogleOAuth = $this->hasGoogleOAuthCredentials();
+
+        return view('auth.login', compact('demoUsers', 'hasGoogleOAuth'));
     }
 
     public function redirect(): RedirectResponse
     {
+        if (! $this->hasGoogleOAuthCredentials()) {
+            return redirect()->route('login')->withErrors([
+                'oauth' => 'Kredensial Google OAuth (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET) di file .env belum diisi atau formatnya belum valid. Pastikan Client ID diawali nomor proyek (contoh: 123456-xxx.apps.googleusercontent.com) atau gunakan Login Pengujian Lokal.',
+            ]);
+        }
+
         return Socialite::driver('google')
             ->scopes(['openid', 'email', 'profile'])
             ->enablePKCE()
@@ -44,13 +58,19 @@ class GoogleAuthController extends Controller
 
     public function callback(Request $request): RedirectResponse
     {
+        if (! $this->hasGoogleOAuthCredentials()) {
+            return redirect()->route('login')->withErrors([
+                'oauth' => 'Kredensial Google OAuth (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET) di file .env belum diisi atau formatnya belum valid.',
+            ]);
+        }
+
         try {
             $googleUser = Socialite::driver('google')
                 ->enablePKCE()
                 ->user();
         } catch (Throwable $e) {
             return redirect()->route('login')
-                ->withErrors(['oauth' => 'Autentikasi Google gagal atau dibatalkan. Silakan coba lagi.']);
+                ->withErrors(['oauth' => 'Autentikasi Google gagal, dibatalkan, atau parameter state tidak valid. Silakan coba lagi.']);
         }
 
         $email = strtolower((string) $googleUser->getEmail());
@@ -59,7 +79,7 @@ class GoogleAuthController extends Controller
 
         if ($email === '' || $googleId === '' || ($raw['email_verified'] ?? true) === false) {
             return redirect()->route('login')
-                ->withErrors(['oauth' => 'Email Google tidak valid atau belum terverifikasi.']);
+                ->withErrors(['oauth' => 'Email akun Google tidak valid atau belum terverifikasi.']);
         }
 
         $user = DB::transaction(function () use ($email, $googleId, $googleUser): User|string {
@@ -206,6 +226,25 @@ class GoogleAuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('login');
+    }
+
+    private function hasGoogleOAuthCredentials(): bool
+    {
+        $clientId = trim((string) config('services.google.client_id'));
+        $clientSecret = trim((string) config('services.google.client_secret'));
+
+        if ($clientId === '' || $clientSecret === '') {
+            return false;
+        }
+
+        $placeholders = ['your-', 'isi-', 'placeholder', 'example', 'changeme', 'client_id', 'client_secret'];
+        foreach ($placeholders as $placeholder) {
+            if (str_contains(strtolower($clientId), $placeholder) || str_contains(strtolower($clientSecret), $placeholder)) {
+                return false;
+            }
+        }
+
+        return (bool) preg_match('/^\d+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/', $clientId);
     }
 
     private function linkUnclaimedFarmerProfile(User $user, string $email): void
