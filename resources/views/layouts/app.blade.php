@@ -52,32 +52,32 @@
 
 <div class="flex min-h-screen">
     {{-- Sidebar Desktop --}}
-    <aside class="hidden w-68 shrink-0 flex-col bg-emerald-950 text-emerald-50 md:flex">
-        <div class="flex items-center gap-3 border-b border-emerald-900 px-5 py-5">
-            <img src="{{ asset('images/logo-simbako.png') }}" alt="Logo SiMbako" class="h-10 w-10 rounded-xl bg-white object-contain p-0.5 shadow-sm">
-            <div>
-                <p class="text-base font-bold tracking-tight text-white">SiMbako</p>
-                <p class="text-xs text-emerald-300">Kemitraan Tembakau Jember</p>
+    <aside class="hidden w-64 shrink-0 flex-col border-r border-emerald-900/80 bg-emerald-950 text-emerald-50 md:sticky md:top-0 md:flex md:h-screen">
+        <div class="flex items-center gap-3 border-b border-emerald-900/80 px-5 py-4">
+            <img src="{{ asset('images/logo-simbako.png') }}" alt="Logo SiMbako" class="h-10 w-10 shrink-0 rounded-xl bg-white object-contain p-1 shadow-sm">
+            <div class="min-w-0">
+                <p class="truncate text-base font-bold tracking-tight text-white">SiMbako</p>
+                <p class="truncate text-[11px] text-emerald-300/90">Kemitraan Tembakau Jember</p>
             </div>
-        </img>
+        </div>
 
-        <nav class="flex-1 space-y-5 overflow-y-auto px-3 py-5 text-sm">
+        <nav class="flex-1 space-y-5 overflow-y-auto px-3 py-4 text-sm">
             @foreach ($menuGroups as $groupLabel => $items)
                 @php
                     $groupItems = array_filter($items, fn ($item) => $authUser && in_array($authUser->role, $item[3], true));
                 @endphp
                 @if (! empty($groupItems))
                     <div>
-                        <p class="mb-1.5 px-3 text-[11px] font-semibold tracking-wider text-emerald-400/90 uppercase">{{ $groupLabel }}</p>
+                        <p class="mb-2 px-3 text-[10px] font-semibold tracking-wider text-emerald-400/80 uppercase">{{ $groupLabel }}</p>
                         <div class="space-y-1">
                             @foreach ($groupItems as [$label, $route, $icon, $roles])
                                 @php $active = request()->routeIs(str($route)->beforeLast('.').'*'); @endphp
                                 <a href="{{ route($route) }}"
-                                   class="flex items-center gap-3 rounded-xl px-3 py-2.5 transition {{ $active ? 'bg-emerald-800 font-semibold text-white shadow-xs' : 'text-emerald-100/90 hover:bg-emerald-900/80 hover:text-white' }}">
-                                    <svg class="h-5 w-5 shrink-0 {{ $active ? 'text-amber-300' : 'text-emerald-300' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                   class="flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] transition {{ $active ? 'bg-emerald-800/90 font-semibold text-white ring-1 ring-emerald-700/70 shadow-xs' : 'text-emerald-100/85 hover:bg-emerald-900/70 hover:text-white' }}">
+                                    <svg class="h-4 w-4 shrink-0 {{ $active ? 'text-amber-300' : 'text-emerald-300/90' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/>
                                     </svg>
-                                    <span>{{ $label }}</span>
+                                    <span class="truncate">{{ $label }}</span>
                                 </a>
                             @endforeach
                         </div>
@@ -86,11 +86,11 @@
             @endforeach
         </nav>
 
-        <div class="border-t border-emerald-900 bg-emerald-950/80 px-5 py-4 text-xs text-emerald-200">
-            <p class="font-semibold text-white">{{ $authUser?->warehouse?->name ?? 'Pusat Lintas Gudang' }}</p>
-            <p class="mt-1 text-emerald-300">Musim: {{ $activeSeason?->name ?? 'Belum diatur' }}</p>
+        <div class="m-3 rounded-xl border border-emerald-900/90 bg-emerald-900/40 px-4 py-3 text-xs text-emerald-200">
+            <p class="truncate font-semibold text-white">{{ $authUser?->warehouse?->name ?? 'Pusat Lintas Gudang' }}</p>
+            <p class="mt-1 truncate text-[11px] text-emerald-300">Musim: {{ $activeSeason?->name ?? 'Belum diatur' }}</p>
             @if ($authUser?->isRole('petugas_lapangan') && $authUser?->fieldOfficer?->district)
-                <p class="mt-0.5 text-amber-300">Binaan: Kec. {{ $authUser->fieldOfficer->district->name }}</p>
+                <p class="mt-0.5 truncate text-[11px] text-amber-300">Binaan: Kec. {{ $authUser->fieldOfficer->district->name }}</p>
             @endif
         </div>
     </aside>
