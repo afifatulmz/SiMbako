@@ -11,7 +11,7 @@
 <div class="w-full max-w-md space-y-6 rounded-2xl border border-stone-200 bg-white p-6 shadow-md md:p-8">
     <div class="text-center">
         <img src="{{ asset('images/logo-simbako.png') }}" alt="Logo SiMbako" class="mx-auto h-14 w-14 rounded-2xl bg-white object-contain p-0.5 shadow-sm">
-        <h1 class="mt-4 text-2xl font-bold tracking-tight text-stone-900">SiMbako</h1>
+        <h1 class="mt-4 text-2xl font-bold tracking-tight"><span class="text-emerald-800">Si</span><span class="text-amber-700">Mbako</span></h1>
         <p class="mt-1 text-sm font-medium text-emerald-800">Sistem Informasi Manajemen Kemitraan Tembakau Jember</p>
         <p class="mt-1 text-xs text-stone-500">Portal terintegrasi untuk Admin, Petugas Lapangan, dan Petani Mitra</p>
     </img>
