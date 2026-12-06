@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Status Akun — SiMbako</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-simbako.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="flex min-h-screen items-center justify-center bg-stone-100 bg-[radial-gradient(circle_at_top,_#ecfdf5,_#f5f5f4_60%)] p-4 text-stone-800 antialiased">

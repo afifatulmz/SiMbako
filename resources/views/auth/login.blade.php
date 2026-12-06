@@ -4,18 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Masuk — SiMbako</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-simbako.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="flex min-h-screen items-center justify-center bg-stone-100 bg-[radial-gradient(circle_at_top,_#ecfdf5,_#f5f5f4_60%)] p-4 text-stone-800 antialiased">
 <div class="w-full max-w-md space-y-6 rounded-2xl border border-stone-200 bg-white p-6 shadow-md md:p-8">
     <div class="text-center">
-        <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-800 text-2xl font-bold text-white shadow-sm">
-            S
-        </div>
+        <img src="{{ asset('images/logo-simbako.png') }}" alt="Logo SiMbako" class="mx-auto h-14 w-14 rounded-2xl bg-white object-contain p-0.5 shadow-sm">
         <h1 class="mt-4 text-2xl font-bold tracking-tight text-stone-900">SiMbako</h1>
         <p class="mt-1 text-sm font-medium text-emerald-800">Sistem Informasi Manajemen Kemitraan Tembakau Jember</p>
         <p class="mt-1 text-xs text-stone-500">Portal terintegrasi untuk Admin, Petugas Lapangan, dan Petani Mitra</p>
-    </div>
+    </img>
 
     @if (session('status'))
         <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">

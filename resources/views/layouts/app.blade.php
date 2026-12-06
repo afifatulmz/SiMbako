@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') — SiMbako</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-simbako.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
@@ -53,12 +54,12 @@
     {{-- Sidebar Desktop --}}
     <aside class="hidden w-68 shrink-0 flex-col bg-emerald-950 text-emerald-50 md:flex">
         <div class="flex items-center gap-3 border-b border-emerald-900 px-5 py-5">
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-600 text-lg font-bold text-white shadow-sm">S</div>
+            <img src="{{ asset('images/logo-simbako.png') }}" alt="Logo SiMbako" class="h-10 w-10 rounded-xl bg-white object-contain p-0.5 shadow-sm">
             <div>
                 <p class="text-base font-bold tracking-tight text-white">SiMbako</p>
                 <p class="text-xs text-emerald-300">Kemitraan Tembakau Jember</p>
             </div>
-        </div>
+        </img>
 
         <nav class="flex-1 space-y-5 overflow-y-auto px-3 py-5 text-sm">
             @foreach ($menuGroups as $groupLabel => $items)

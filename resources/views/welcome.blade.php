@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SiMbako — Sistem Informasi Manajemen Kemitraan Tembakau Jember</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-simbako.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-stone-50 text-stone-800 antialiased">
@@ -11,12 +12,12 @@
     <div class="mx-auto flex max-w-6xl flex-col px-6 py-8">
         <header class="flex items-center justify-between">
             <div class="flex items-center gap-3">
-                <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-600 text-lg font-bold text-white shadow-sm">S</div>
+                <img src="{{ asset('images/logo-simbako.png') }}" alt="Logo SiMbako" class="h-10 w-10 rounded-xl bg-white object-contain p-0.5 shadow-sm">
                 <div>
                     <p class="font-bold tracking-tight">SiMbako</p>
                     <p class="text-xs text-emerald-200">Kemitraan Tembakau Kabupaten Jember</p>
                 </div>
-            </div>
+            </img>
             <a href="{{ route('login') }}" class="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-emerald-900 shadow-sm transition hover:bg-stone-100">
                 Masuk Portal
             </a>
