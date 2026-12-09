@@ -50,6 +50,17 @@ class DistrictController extends Controller
     {
         $this->authorize('delete', $district);
 
+        $hasRelations = $district->warehouses()->exists()
+            || $district->farmers()->withoutGlobalScopes()->exists()
+            || $district->fields()->withoutGlobalScopes()->exists()
+            || $district->fieldOfficers()->withoutGlobalScopes()->exists();
+
+        if ($hasRelations) {
+            return back()->withErrors([
+                'district' => 'Kecamatan tidak dapat dihapus karena masih digunakan oleh data gudang, petugas, petani, atau lahan.',
+            ]);
+        }
+
         $district->delete();
 
         return redirect()->route('districts.index')->with('status', 'Kecamatan berhasil dihapus.');

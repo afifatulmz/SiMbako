@@ -56,7 +56,7 @@ class UserController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->whereNull('deleted_at')],
             'password' => ['nullable', 'string', 'min:8'],
             'phone' => ['nullable', 'string', 'max:30'],
             'address' => ['nullable', 'string'],
@@ -75,38 +75,66 @@ class UserController extends Controller
             : (int) $validated['warehouse_id'];
 
         DB::transaction(function () use ($actor, $validated, $warehouseId): void {
-            $newUser = User::create([
-                'warehouse_id' => $warehouseId,
-                'name' => $validated['name'],
-                'email' => strtolower($validated['email']),
-                'password' => $validated['password'] ?: null,
-                'phone' => $validated['phone'] ?? null,
-                'address' => $validated['address'] ?? null,
-                'role' => $validated['role'],
-                'status' => 'aktif',
-                'created_by' => $actor->id,
-                'approved_by' => $actor->id,
-            ]);
+            $email = strtolower($validated['email']);
+            $trashedUser = User::onlyTrashed()->where('email', $email)->first();
+
+            if ($trashedUser) {
+                $trashedUser->restore();
+                $trashedUser->forceFill([
+                    'warehouse_id' => $warehouseId,
+                    'name' => $validated['name'],
+                    'password' => $validated['password'] ?: null,
+                    'phone' => $validated['phone'] ?? null,
+                    'address' => $validated['address'] ?? null,
+                    'role' => $validated['role'],
+                    'status' => 'aktif',
+                    'rejection_reason' => null,
+                    'created_by' => $actor->id,
+                    'approved_by' => $actor->id,
+                ])->save();
+                $newUser = $trashedUser;
+            } else {
+                $newUser = User::create([
+                    'warehouse_id' => $warehouseId,
+                    'name' => $validated['name'],
+                    'email' => $email,
+                    'password' => $validated['password'] ?: null,
+                    'phone' => $validated['phone'] ?? null,
+                    'address' => $validated['address'] ?? null,
+                    'role' => $validated['role'],
+                    'status' => 'aktif',
+                    'created_by' => $actor->id,
+                    'approved_by' => $actor->id,
+                ]);
+            }
 
             if ($validated['role'] === 'petugas_lapangan') {
-                FieldOfficer::create([
-                    'warehouse_id' => $warehouseId,
-                    'user_id' => $newUser->id,
-                    'district_id' => $validated['district_id'] ?? null,
-                    'employee_no' => $validated['employee_no'] ?: ('PL-'.str_pad((string) $newUser->id, 4, '0', STR_PAD_LEFT)),
-                    'phone' => $validated['phone'] ?? null,
-                ]);
+                FieldOfficer::updateOrCreate(
+                    ['user_id' => $newUser->id],
+                    [
+                        'warehouse_id' => $warehouseId,
+                        'district_id' => $validated['district_id'] ?? null,
+                        'employee_no' => $validated['employee_no'] ?: ('PL-'.str_pad((string) $newUser->id, 4, '0', STR_PAD_LEFT)),
+                        'phone' => $validated['phone'] ?? null,
+                    ]
+                );
             }
 
             if ($validated['role'] === 'petani') {
                 $existingFarmer = Farmer::withoutGlobalScopes()
-                    ->where('email', $newUser->email)
-                    ->whereNull('user_id')
+                    ->where(function ($q) use ($newUser): void {
+                        $q->where('user_id', $newUser->id)
+                            ->orWhere(function ($sub) use ($newUser): void {
+                                $sub->where('email', $newUser->email)->whereNull('user_id');
+                            });
+                    })
                     ->first();
 
                 if ($existingFarmer) {
                     $existingFarmer->update([
+                        'warehouse_id' => $warehouseId,
                         'user_id' => $newUser->id,
+                        'district_id' => $validated['district_id'] ?? $existingFarmer->district_id,
                         'status' => 'aktif',
                     ]);
                 } else {
@@ -114,7 +142,7 @@ class UserController extends Controller
                         'warehouse_id' => $warehouseId,
                         'user_id' => $newUser->id,
                         'district_id' => $validated['district_id'] ?? null,
-                        'code' => 'PTN-'.str_pad((string) $newUser->id, 4, '0', STR_PAD_LEFT),
+                        'code' => Farmer::generateCode(),
                         'full_name' => $newUser->name,
                         'email' => $newUser->email,
                         'phone' => $newUser->phone,
@@ -184,8 +212,12 @@ class UserController extends Controller
 
                 if ($targetRole === 'petani') {
                     $farmer = Farmer::withoutGlobalScopes()
-                        ->where('user_id', $user->id)
-                        ->orWhere('email', $user->email)
+                        ->where(function ($q) use ($user): void {
+                            $q->where('user_id', $user->id)
+                                ->orWhere(function ($sub) use ($user): void {
+                                    $sub->where('email', $user->email)->whereNull('user_id');
+                                });
+                        })
                         ->first();
 
                     if ($farmer) {
@@ -200,7 +232,7 @@ class UserController extends Controller
                             'warehouse_id' => $targetWarehouseId,
                             'user_id' => $user->id,
                             'district_id' => $validated['district_id'] ?? null,
-                            'code' => 'PTN-'.str_pad((string) $user->id, 4, '0', STR_PAD_LEFT),
+                            'code' => Farmer::generateCode(),
                             'full_name' => $user->name,
                             'email' => $user->email,
                             'phone' => $user->phone,
@@ -218,11 +250,19 @@ class UserController extends Controller
                     'approved_by' => $actor->id,
                 ]);
 
+                if ($user->farmer) {
+                    $user->farmer->update(['status' => 'ditolak']);
+                }
+
                 StatusLog::log($user, 'ditolak', $validated['rejection_reason'], $actor->id);
             } else {
                 $user->update([
                     'status' => 'nonaktif',
                 ]);
+
+                if ($user->farmer) {
+                    $user->farmer->update(['status' => 'nonaktif']);
+                }
 
                 StatusLog::log($user, 'nonaktif', 'Akun dinonaktifkan oleh '.$actor->name, $actor->id);
             }
@@ -235,7 +275,10 @@ class UserController extends Controller
     {
         $this->authorize('delete', $user);
 
-        $user->delete();
+        DB::transaction(function () use ($user): void {
+            $user->farmer()->withoutGlobalScopes()->update(['user_id' => null]);
+            $user->delete();
+        });
 
         return redirect()->route('users.index')->with('status', 'Akun pengguna berhasil dihapus.');
     }

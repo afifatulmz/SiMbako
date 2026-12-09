@@ -62,6 +62,19 @@ class WarehouseController extends Controller
     {
         $this->authorize('delete', $warehouse);
 
+        $hasRelations = $warehouse->users()->exists()
+            || $warehouse->farmers()->withoutGlobalScopes()->exists()
+            || $warehouse->fields()->withoutGlobalScopes()->exists()
+            || $warehouse->harvests()->withoutGlobalScopes()->exists()
+            || $warehouse->varieties()->withoutGlobalScopes()->exists()
+            || $warehouse->gradeStandards()->withoutGlobalScopes()->exists();
+
+        if ($hasRelations) {
+            return back()->withErrors([
+                'warehouse' => 'Gudang tidak dapat dihapus karena masih memiliki data pengguna, petani, lahan, panen, varietas, atau standar grade terkait.',
+            ]);
+        }
+
         $warehouse->delete();
 
         return redirect()->route('warehouses.index')->with('status', 'Gudang mitra berhasil dihapus.');

@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Throwable;
 
 class InspectionController extends Controller
 {
@@ -69,58 +70,91 @@ class InspectionController extends Controller
             'items.*.notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $harvest = Harvest::with('inspections')->findOrFail($validated['harvest_id']);
-
-        $newWeight = collect($validated['items'])->sum(fn ($item) => (float) $item['weight_kg']);
-        $totalAfter = $harvest->sortedWeight() + $newWeight;
-
-        if ($totalAfter > (float) $harvest->weight_kg + 0.01) {
-            return back()
-                ->withInput()
-                ->withErrors(['items' => 'Total bobot sortasi ('.number_format($totalAfter, 2).' kg) melebihi bobot bruto setor ('.number_format((float) $harvest->weight_kg, 2).' kg).']);
-        }
-
         $user = $request->user();
+        $uploadedPhotos = [];
 
-        DB::transaction(function () use ($request, $harvest, $validated, $user, $recommender): void {
-            foreach ($validated['items'] as $index => $item) {
-                $photoFile = $request->file("items.{$index}.photo");
-                $photoPath = $photoFile ? $photoFile->store('inspections', 'public') : null;
+        try {
+            $result = DB::transaction(function () use ($request, $validated, $user, $recommender, &$uploadedPhotos): Harvest|RedirectResponse {
+                $harvest = Harvest::lockForUpdate()->findOrFail($validated['harvest_id']);
 
-                $grade = $item['grade'] ?? null;
-                if ($grade === 'auto' || empty($grade)) {
-                    $grade = $recommender->recommend(
-                        $harvest->warehouse_id,
-                        $item['leaf_position'],
-                        isset($item['moisture_pct']) ? (float) $item['moisture_pct'] : null,
-                        isset($item['leaf_integrity']) ? (float) $item['leaf_integrity'] : null,
-                    ) ?? 'C';
+                $currentSorted = (float) $harvest->inspections()->sum('weight_kg');
+                $newWeight = collect($validated['items'])->sum(fn ($item) => (float) $item['weight_kg']);
+                $totalAfter = $currentSorted + $newWeight;
+
+                if ($totalAfter > (float) $harvest->weight_kg + 0.01) {
+                    return back()
+                        ->withInput()
+                        ->withErrors(['items' => 'Total bobot sortasi ('.number_format($totalAfter, 2).' kg) melebihi bobot bruto setor ('.number_format((float) $harvest->weight_kg, 2).' kg).']);
                 }
 
-                Inspection::create([
-                    'warehouse_id' => $harvest->warehouse_id,
-                    'harvest_id' => $harvest->id,
-                    'officer_id' => $user->fieldOfficer?->id,
-                    'inspector_id' => $user->id,
-                    'inspected_at' => $validated['inspected_at'],
-                    'tobacco_condition' => $item['tobacco_condition'],
-                    'leaf_position' => $item['leaf_position'],
-                    'grade' => $grade,
-                    'weight_kg' => $item['weight_kg'],
-                    'moisture_pct' => $item['moisture_pct'] ?? null,
-                    'leaf_integrity' => $item['leaf_integrity'] ?? null,
-                    'color' => $item['color'] ?? null,
-                    'photo_path' => $photoPath,
-                    'notes' => $item['notes'] ?? null,
-                ]);
-            }
-        });
+                foreach ($validated['items'] as $index => $item) {
+                    $grade = $item['grade'] ?? null;
+                    $moisture = isset($item['moisture_pct']) ? (float) $item['moisture_pct'] : null;
+                    $integrity = isset($item['leaf_integrity']) ? (float) $item['leaf_integrity'] : null;
 
-        return redirect()->route('harvests.show', $harvest)->with('status', 'Hasil inspeksi & grading mutu berhasil disimpan.');
+                    if (($grade === 'auto' || empty($grade)) && $moisture === null && $integrity === null) {
+                        return back()
+                            ->withInput()
+                            ->withErrors(["items.{$index}.grade" => 'Isi kelembaban atau keutuhan daun jika memilih grade otomatis.']);
+                    }
+                }
+
+                foreach ($validated['items'] as $index => $item) {
+                    $photoFile = $request->file("items.{$index}.photo");
+                    $photoPath = $photoFile ? $photoFile->store('inspections', 'public') : null;
+                    if ($photoPath) {
+                        $uploadedPhotos[] = $photoPath;
+                    }
+
+                    $grade = $item['grade'] ?? null;
+                    if ($grade === 'auto' || empty($grade)) {
+                        $grade = $recommender->recommend(
+                            $harvest->warehouse_id,
+                            $item['leaf_position'],
+                            isset($item['moisture_pct']) ? (float) $item['moisture_pct'] : null,
+                            isset($item['leaf_integrity']) ? (float) $item['leaf_integrity'] : null,
+                        ) ?? 'C';
+                    }
+
+                    Inspection::create([
+                        'warehouse_id' => $harvest->warehouse_id,
+                        'harvest_id' => $harvest->id,
+                        'officer_id' => $user->fieldOfficer?->id,
+                        'inspector_id' => $user->id,
+                        'inspected_at' => $validated['inspected_at'],
+                        'tobacco_condition' => $item['tobacco_condition'],
+                        'leaf_position' => $item['leaf_position'],
+                        'grade' => $grade,
+                        'weight_kg' => $item['weight_kg'],
+                        'moisture_pct' => $item['moisture_pct'] ?? null,
+                        'leaf_integrity' => $item['leaf_integrity'] ?? null,
+                        'color' => $item['color'] ?? null,
+                        'photo_path' => $photoPath,
+                        'notes' => $item['notes'] ?? null,
+                    ]);
+                }
+
+                return $harvest;
+            });
+        } catch (Throwable $e) {
+            foreach ($uploadedPhotos as $path) {
+                Storage::disk('public')->delete($path);
+            }
+
+            throw $e;
+        }
+
+        if ($result instanceof RedirectResponse) {
+            return $result;
+        }
+
+        return redirect()->route('harvests.show', $result)->with('status', 'Hasil inspeksi & grading mutu berhasil disimpan.');
     }
 
     public function recommendGrade(Request $request, GradeRecommendationService $recommender): JsonResponse
     {
+        $this->authorize('create', Inspection::class);
+
         $validated = $request->validate([
             'leaf_position' => ['required', Rule::in(['wrapper', 'binder', 'filler'])],
             'moisture_pct' => ['nullable', 'numeric', 'min:0', 'max:100'],

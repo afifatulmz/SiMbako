@@ -19,6 +19,7 @@ class ReportController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
+        abort_unless($user->isRole('admin_operator', 'admin_gudang'), 403);
         $seasonId = $request->filled('season_id') ? $request->integer('season_id') : null;
         $districtId = $request->filled('district_id') ? $request->integer('district_id') : null;
         $warehouseId = $request->filled('warehouse_id') ? $request->integer('warehouse_id') : null;

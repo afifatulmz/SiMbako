@@ -83,6 +83,12 @@ class SeasonController extends Controller
     {
         $this->authorize('delete', $season);
 
+        if ($season->fields()->withoutGlobalScopes()->exists() || $season->harvests()->withoutGlobalScopes()->exists()) {
+            return back()->withErrors([
+                'season' => 'Musim tanam tidak dapat dihapus karena masih terhubung dengan data lahan atau setoran panen.',
+            ]);
+        }
+
         $season->delete();
 
         return redirect()->route('seasons.index')->with('status', 'Musim tanam berhasil dihapus.');

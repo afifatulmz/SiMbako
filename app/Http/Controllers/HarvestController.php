@@ -8,6 +8,8 @@ use App\Models\Harvest;
 use App\Models\Season;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -65,7 +67,13 @@ class HarvestController extends Controller
 
         $field = Field::findOrFail($validated['field_id']);
 
-        $harvest = Harvest::create([
+        if ($field->status !== 'disetujui') {
+            return back()
+                ->withInput()
+                ->withErrors(['field_id' => 'Setoran panen hanya dapat dicatat untuk lahan yang berstatus disetujui.']);
+        }
+
+        $harvest = DB::transaction(fn () => Harvest::create([
             'warehouse_id' => $field->warehouse_id,
             'field_id' => $field->id,
             'season_id' => $validated['season_id'] ?? $field->season_id,
@@ -74,7 +82,7 @@ class HarvestController extends Controller
             'weight_kg' => $validated['weight_kg'],
             'notes' => $validated['notes'] ?? null,
             'recorded_by' => $request->user()->id,
-        ]);
+        ]));
 
         return redirect()->route('harvests.show', $harvest)->with('status', 'Setoran panen '.$harvest->note_number.' berhasil dicatat.');
     }
@@ -99,7 +107,16 @@ class HarvestController extends Controller
     {
         $this->authorize('delete', $harvest);
 
+        $photoPaths = $harvest->inspections()
+            ->whereNotNull('photo_path')
+            ->pluck('photo_path')
+            ->all();
+
         $harvest->delete();
+
+        foreach ($photoPaths as $path) {
+            Storage::disk('public')->delete($path);
+        }
 
         return redirect()->route('harvests.index')->with('status', 'Data setoran panen berhasil dihapus.');
     }

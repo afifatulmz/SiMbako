@@ -8,6 +8,7 @@ use App\Models\StatusLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -73,8 +74,7 @@ class FarmerController extends Controller
         }
 
         $farmer = DB::transaction(function () use ($user, $validated): Farmer {
-            $nextNumber = (int) Farmer::withoutGlobalScopes()->max('id') + 1;
-            $code = 'PTN-'.now()->format('Ym').'-'.str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
+            $code = Farmer::generateCode();
             $status = $user->isRole('admin_gudang') ? 'aktif' : 'menunggu_persetujuan';
 
             $farmer = Farmer::create([
@@ -185,7 +185,27 @@ class FarmerController extends Controller
     {
         $this->authorize('delete', $farmer);
 
+        $farmer->load(['fields.harvests.inspections']);
+        $photoPaths = [];
+
+        foreach ($farmer->fields as $field) {
+            if ($field->photo_path) {
+                $photoPaths[] = $field->photo_path;
+            }
+            foreach ($field->harvests as $harvest) {
+                foreach ($harvest->inspections as $inspection) {
+                    if ($inspection->photo_path) {
+                        $photoPaths[] = $inspection->photo_path;
+                    }
+                }
+            }
+        }
+
         $farmer->delete();
+
+        foreach ($photoPaths as $path) {
+            Storage::disk('public')->delete($path);
+        }
 
         return redirect()->route('farmers.index')->with('status', 'Data petani berhasil dihapus.');
     }

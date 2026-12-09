@@ -49,12 +49,16 @@ class Harvest extends Model
 
         $latest = static::withoutGlobalScopes()
             ->where('note_number', 'like', $prefix.'%')
-            ->orderByDesc('note_number')
-            ->value('note_number');
+            ->lockForUpdate()
+            ->pluck('note_number')
+            ->map(static fn (string $note): int => (int) substr($note, strlen($prefix)))
+            ->max() ?? 0;
 
-        $nextSequence = $latest
-            ? ((int) substr($latest, strlen($prefix))) + 1
-            : 1;
+        $nextSequence = $latest + 1;
+
+        while (static::withoutGlobalScopes()->where('note_number', $prefix.str_pad((string) $nextSequence, 4, '0', STR_PAD_LEFT))->exists()) {
+            $nextSequence++;
+        }
 
         return $prefix.str_pad((string) $nextSequence, 4, '0', STR_PAD_LEFT);
     }

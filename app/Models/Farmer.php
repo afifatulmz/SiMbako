@@ -65,6 +65,26 @@ class Farmer extends Model
         });
     }
 
+    public static function generateCode(): string
+    {
+        $prefix = 'PTN-'.now()->format('Ym').'-';
+
+        $latest = static::withoutGlobalScopes()
+            ->where('code', 'like', $prefix.'%')
+            ->lockForUpdate()
+            ->pluck('code')
+            ->map(static fn (string $code): int => (int) substr($code, strlen($prefix)))
+            ->max() ?? 0;
+
+        $nextNumber = $latest + 1;
+
+        while (static::withoutGlobalScopes()->where('code', $prefix.str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT))->exists()) {
+            $nextNumber++;
+        }
+
+        return $prefix.str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

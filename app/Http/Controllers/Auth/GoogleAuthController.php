@@ -283,13 +283,26 @@ class GoogleAuthController extends Controller
             return;
         }
 
+        $isBlockedFarmer = in_array($farmer->status, ['ditolak', 'nonaktif'], true);
+        $updates = [];
+
+        if (! $user->warehouse_id) {
+            $updates['warehouse_id'] = $farmer->warehouse_id;
+        }
+
+        if (! $user->isActive() && $farmer->status === 'aktif') {
+            $updates['status'] = 'aktif';
+        } elseif ($isBlockedFarmer && $user->status === 'menunggu_persetujuan') {
+            $updates['status'] = $farmer->status;
+        }
+
+        if ($updates !== []) {
+            $user->update($updates);
+        }
+
         $farmer->update([
             'user_id' => $user->id,
             'status' => $user->isActive() ? 'aktif' : $farmer->status,
         ]);
-
-        if (! $user->warehouse_id) {
-            $user->update(['warehouse_id' => $farmer->warehouse_id]);
-        }
     }
 }

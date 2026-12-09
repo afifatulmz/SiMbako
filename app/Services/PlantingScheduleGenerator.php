@@ -19,10 +19,17 @@ class PlantingScheduleGenerator
             return collect();
         }
 
+        $preservedStages = collect();
+
         if ($field->plantingSchedules()->exists()) {
             if (! $forceRegenerate) {
                 return $field->plantingSchedules()->get();
             }
+
+            $preservedStages = $field->plantingSchedules()
+                ->get()
+                ->filter(static fn (PlantingSchedule $schedule): bool => $schedule->actual_date !== null || $schedule->status === 'selesai')
+                ->keyBy('sequence_order');
 
             $field->plantingSchedules()->delete();
         }
@@ -72,6 +79,8 @@ class PlantingScheduleGenerator
 
         foreach ($stages as $stage) {
             $plannedDate = $plantingDate->copy()->addDays($stage['offset_days']);
+            /** @var PlantingSchedule|null $existing */
+            $existing = $preservedStages->get($stage['sequence_order']);
 
             $created->push(PlantingSchedule::create([
                 'warehouse_id' => $field->warehouse_id,
@@ -79,7 +88,9 @@ class PlantingScheduleGenerator
                 'stage_name' => $stage['stage_name'],
                 'sequence_order' => $stage['sequence_order'],
                 'planned_date' => $plannedDate->toDateString(),
-                'status' => 'dijadwalkan',
+                'actual_date' => $existing?->actual_date?->toDateString(),
+                'status' => $existing ? 'selesai' : 'dijadwalkan',
+                'notes' => $existing?->notes,
             ]));
         }
 

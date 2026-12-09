@@ -75,6 +75,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/inspections/recommend-grade', [InspectionController::class, 'recommendGrade'])->name('inspections.recommend-grade');
     Route::delete('/inspections/{inspection}', [InspectionController::class, 'destroy'])->name('inspections.destroy');
 
-    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
-    Route::get('/reports/export-excel', [ReportController::class, 'exportExcel'])->name('reports.excel');
+    Route::middleware('role:admin_operator,admin_gudang')->group(function (): void {
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/export-excel', [ReportController::class, 'exportExcel'])->name('reports.excel');
+    });
 });
