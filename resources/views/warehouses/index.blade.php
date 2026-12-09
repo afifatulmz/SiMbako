@@ -46,11 +46,11 @@
                                 <p class="text-xs text-neutral-400">{{ $wh->address }}</p>
                             @endif
                         </td>
-                        <td class="px-4 py-3">{{ $wh->district?->name ?? '—' }}</td>
+                        <td class="px-4 py-3"><x-relation-label :model="$wh->district" /></td>
                         <td class="px-4 py-3">{{ $wh->phone ?? '—' }}</td>
                         <td class="px-4 py-3 text-right">{{ $wh->farmers_count }} / {{ $wh->fields_count }}</td>
                         <td class="px-4 py-3 text-right">
-                            <form method="POST" action="{{ route('warehouses.destroy', $wh) }}" onsubmit="return confirm('Hapus gudang ini?')">
+                            <form method="POST" action="{{ route('warehouses.destroy', $wh) }}" onsubmit="return confirm('Arsipkan gudang mitra ini? Data akan dinonaktifkan dari pilihan aktif, sementara riwayat transaksi yang sudah tercatat tetap tersimpan aman.')">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="text-xs font-medium text-rose-600 hover:underline">Hapus</button>

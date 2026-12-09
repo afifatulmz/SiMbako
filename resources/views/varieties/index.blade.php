@@ -39,7 +39,7 @@
                 @can('update', $variety)
                     <div class="mt-4 flex items-center justify-end gap-3 border-t border-neutral-100 pt-3">
                         <a href="{{ route('varieties.edit', $variety) }}" class="text-xs font-semibold text-emerald-700 hover:underline">Edit</a>
-                        <form method="POST" action="{{ route('varieties.destroy', $variety) }}" onsubmit="return confirm('Hapus varietas ini?')">
+                        <form method="POST" action="{{ route('varieties.destroy', $variety) }}" onsubmit="return confirm('Arsipkan varietas ini? Data akan dinonaktifkan dari pilihan aktif, sementara riwayat transaksi yang sudah tercatat tetap tersimpan aman.')">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="text-xs font-medium text-rose-600 hover:underline">Hapus</button>

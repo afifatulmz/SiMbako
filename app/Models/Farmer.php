@@ -10,10 +10,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Farmer extends Model
 {
     use BelongsToWarehouse;
+    use SoftDeletes;
 
     protected $fillable = [
         'warehouse_id',
@@ -70,6 +72,7 @@ class Farmer extends Model
         $prefix = 'PTN-'.now()->format('Ym').'-';
 
         $latest = static::withoutGlobalScopes()
+            ->withTrashed()
             ->where('code', 'like', $prefix.'%')
             ->lockForUpdate()
             ->pluck('code')
@@ -78,7 +81,7 @@ class Farmer extends Model
 
         $nextNumber = $latest + 1;
 
-        while (static::withoutGlobalScopes()->where('code', $prefix.str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT))->exists()) {
+        while (static::withoutGlobalScopes()->withTrashed()->where('code', $prefix.str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT))->exists()) {
             $nextNumber++;
         }
 
@@ -87,12 +90,12 @@ class Farmer extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     public function district(): BelongsTo
     {
-        return $this->belongsTo(District::class);
+        return $this->belongsTo(District::class)->withTrashed();
     }
 
     public function fields(): HasMany

@@ -65,7 +65,7 @@
                                             <button type="submit" class="text-xs font-medium text-emerald-700 hover:underline">Jadikan Aktif</button>
                                         </form>
                                     @endif
-                                    <form method="POST" action="{{ route('seasons.destroy', $season) }}" onsubmit="return confirm('Hapus musim ini?')">
+                                    <form method="POST" action="{{ route('seasons.destroy', $season) }}" onsubmit="return confirm('Arsipkan musim tanam ini? Data akan dinonaktifkan dari pilihan aktif, sementara riwayat transaksi yang sudah tercatat tetap tersimpan aman.')">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="text-xs font-medium text-rose-600 hover:underline">Hapus</button>

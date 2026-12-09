@@ -15,15 +15,25 @@
         .table th { background-color: #ecfdf5; text-align: left; font-size: 11px; }
         .right { text-align: right; }
         .summary { margin-top: 14px; padding: 10px; background: #f9fafb; border: 1px solid #e5e7eb; }
+        .archived { color: #6b7280; font-size: 10px; }
     </style>
 </head>
 <body>
+    @php
+        $warehouse = $harvest->field?->warehouse ?? $harvest->warehouse;
+        $warehouseDistrict = $warehouse?->district;
+        $farmer = $harvest->field?->farmer;
+        $field = $harvest->field;
+        $fieldDistrict = $field?->district;
+        $variety = $field?->variety;
+        $season = $harvest->season;
+    @endphp
     <div class="header">
         <p class="title">SiMbako — Nota Rekap Setoran &amp; Grading Panen</p>
         <p class="subtitle">
-            {{ $harvest->field?->warehouse?->name ?? 'Gudang Mitra' }}
-            @if ($harvest->field?->warehouse?->district)
-                • Kec. {{ $harvest->field->warehouse->district->name }}, Kab. Jember
+            {{ $warehouse?->name ?? 'Gudang Mitra' }}@if ($warehouse?->trashed()) <span class="archived">(Nonaktif)</span>@endif
+            @if ($warehouseDistrict)
+                • Kec. {{ $warehouseDistrict->name }}@if ($warehouseDistrict->trashed()) <span class="archived">(Nonaktif)</span>@endif, Kab. Jember
             @endif
         </p>
     </div>
@@ -32,15 +42,15 @@
         <tr>
             <td width="50%">
                 <strong>No. Nota:</strong> {{ $harvest->note_number }}<br>
-                <strong>Tanggal Setor:</strong> {{ $harvest->harvest_date->format('d/m/Y') }}<br>
-                <strong>Musim Tanam:</strong> {{ $harvest->season?->name ?? '-' }}<br>
-                <strong>Tahap Petik:</strong> Daun {{ ucfirst($harvest->leaf_stage) }}
+                <strong>Tanggal Setor:</strong> {{ $harvest->harvest_date?->format('d/m/Y') ?? '-' }}<br>
+                <strong>Musim Tanam:</strong> {{ $season?->name ?? '-' }}@if ($season?->trashed()) <span class="archived">(Nonaktif)</span>@endif<br>
+                <strong>Tahap Petik:</strong> Daun {{ ucfirst((string) $harvest->leaf_stage) }}
             </td>
             <td width="50%">
-                <strong>Petani:</strong> {{ $harvest->field?->farmer?->full_name ?? '-' }} ({{ $harvest->field?->farmer?->code ?? '-' }})<br>
-                <strong>NIK:</strong> {{ $harvest->field?->farmer?->masked_nik ?? '-' }}<br>
-                <strong>Lahan:</strong> {{ $harvest->field?->name ?? '-' }} (Kec. {{ $harvest->field?->district?->name ?? '-' }})<br>
-                <strong>Varietas:</strong> {{ $harvest->field?->variety?->name ?? '-' }}
+                <strong>Petani:</strong> {{ $farmer?->full_name ?? '-' }}@if ($farmer?->trashed()) <span class="archived">(Nonaktif)</span>@endif ({{ $farmer?->code ?? '-' }})<br>
+                <strong>NIK:</strong> {{ $farmer?->masked_nik ?? '-' }}<br>
+                <strong>Lahan:</strong> {{ $field?->name ?? '-' }}@if ($field?->trashed()) <span class="archived">(Nonaktif)</span>@endif (Kec. {{ $fieldDistrict?->name ?? '-' }}@if ($fieldDistrict?->trashed()) <span class="archived">(Nonaktif)</span>@endif)<br>
+                <strong>Varietas:</strong> {{ $variety?->name ?? '-' }}@if ($variety?->trashed()) <span class="archived">(Nonaktif)</span>@endif
             </td>
         </tr>
     </table>
@@ -61,9 +71,9 @@
             @forelse ($harvest->inspections as $i => $item)
                 <tr>
                     <td>{{ $i + 1 }}</td>
-                    <td>{{ ucfirst($item->tobacco_condition) }}</td>
-                    <td>{{ ucfirst($item->leaf_position) }}</td>
-                    <td><strong>{{ $item->grade }}</strong></td>
+                    <td>{{ ucfirst((string) $item->tobacco_condition) }}</td>
+                    <td>{{ ucfirst((string) $item->leaf_position) }}</td>
+                    <td><strong>{{ $item->grade ?? '-' }}</strong></td>
                     <td class="right">{{ $item->moisture_pct !== null ? $item->moisture_pct.'%' : '-' }}</td>
                     <td class="right">{{ $item->leaf_integrity !== null ? $item->leaf_integrity.'%' : '-' }}</td>
                     <td class="right">{{ number_format((float) $item->weight_kg, 2, ',', '.') }}</td>

@@ -8,10 +8,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Field extends Model
 {
     use BelongsToWarehouse;
+    use SoftDeletes;
 
     protected $fillable = [
         'warehouse_id',
@@ -43,27 +45,27 @@ class Field extends Model
 
     public function farmer(): BelongsTo
     {
-        return $this->belongsTo(Farmer::class);
+        return $this->belongsTo(Farmer::class)->withTrashed();
     }
 
     public function district(): BelongsTo
     {
-        return $this->belongsTo(District::class);
+        return $this->belongsTo(District::class)->withTrashed();
     }
 
     public function season(): BelongsTo
     {
-        return $this->belongsTo(Season::class);
+        return $this->belongsTo(Season::class)->withTrashed();
     }
 
     public function variety(): BelongsTo
     {
-        return $this->belongsTo(Variety::class);
+        return $this->belongsTo(Variety::class)->withTrashed();
     }
 
     public function verifier(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'verified_by');
+        return $this->belongsTo(User::class, 'verified_by')->withTrashed();
     }
 
     public function harvests(): HasMany

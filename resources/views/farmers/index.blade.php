@@ -52,7 +52,7 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 font-mono text-xs text-neutral-600">{{ $farmer->masked_nik ?? '—' }}</td>
-                        <td class="px-4 py-3">{{ $farmer->district?->name ?? '—' }}</td>
+                        <td class="px-4 py-3"><x-relation-label :model="$farmer->district" /></td>
                         <td class="px-4 py-3 text-xs">
                             @if ($farmer->user_id)
                                 <span class="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-800">Tertaut</span>

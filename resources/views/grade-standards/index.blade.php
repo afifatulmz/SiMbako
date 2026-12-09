@@ -59,7 +59,7 @@
                         </td>
                         @can('create', \App\Models\GradeStandard::class)
                             <td class="px-4 py-3 text-right">
-                                <form method="POST" action="{{ route('grade-standards.destroy', $gs) }}" onsubmit="return confirm('Hapus standar ini?')">
+                                <form method="POST" action="{{ route('grade-standards.destroy', $gs) }}" onsubmit="return confirm('Arsipkan standar grade ini? Data akan dinonaktifkan dari pilihan aktif, sementara riwayat transaksi yang sudah tercatat tetap tersimpan aman.')">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="text-xs font-medium text-rose-600 hover:underline">Hapus</button>

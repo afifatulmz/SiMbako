@@ -247,13 +247,9 @@ class FieldController extends Controller
     {
         $this->authorize('delete', $field);
 
-        if ($field->photo_path) {
-            Storage::disk('public')->delete($field->photo_path);
-        }
-
         $field->delete();
 
-        return redirect()->route('fields.index')->with('status', 'Data lahan berhasil dihapus.');
+        return redirect()->route('fields.index')->with('status', 'Data lahan berhasil diarsipkan. Riwayat panen tetap aman tersimpan.');
     }
 
     /**
@@ -264,13 +260,13 @@ class FieldController extends Controller
         $targetWarehouseId = $warehouseId ?? $request->user()?->warehouse_id;
 
         $varietyRule = $targetWarehouseId
-            ? Rule::exists('varieties', 'id')->where('warehouse_id', $targetWarehouseId)
-            : Rule::exists('varieties', 'id');
+            ? Rule::exists('varieties', 'id')->where('warehouse_id', $targetWarehouseId)->whereNull('deleted_at')
+            : Rule::exists('varieties', 'id')->whereNull('deleted_at');
 
         return $request->validate([
-            'farmer_id' => ['required', 'exists:farmers,id'],
-            'district_id' => ['required', 'exists:districts,id'],
-            'season_id' => ['nullable', 'exists:seasons,id'],
+            'farmer_id' => ['required', Rule::exists('farmers', 'id')->whereNull('deleted_at')],
+            'district_id' => ['required', Rule::exists('districts', 'id')->whereNull('deleted_at')],
+            'season_id' => ['nullable', Rule::exists('seasons', 'id')->whereNull('deleted_at')],
             'variety_id' => ['nullable', $varietyRule],
             'name' => ['required', 'string', 'max:255'],
             'soil_type' => ['nullable', 'string', 'max:50'],

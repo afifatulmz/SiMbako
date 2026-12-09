@@ -8,7 +8,6 @@ use App\Models\StatusLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -61,7 +60,7 @@ class FarmerController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'district_id' => ['required', 'exists:districts,id'],
+            'district_id' => ['required', Rule::exists('districts', 'id')->whereNull('deleted_at')],
             'full_name' => ['required', 'string', 'max:255'],
             'nik' => ['nullable', 'digits:16'],
             'email' => ['nullable', 'email', 'max:255', 'unique:farmers,email'],
@@ -126,7 +125,7 @@ class FarmerController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'district_id' => ['required', 'exists:districts,id'],
+            'district_id' => ['required', Rule::exists('districts', 'id')->whereNull('deleted_at')],
             'full_name' => ['required', 'string', 'max:255'],
             'nik' => ['nullable', 'digits:16'],
             'email' => ['nullable', 'email', 'max:255', Rule::unique('farmers', 'email')->ignore($farmer->id)],
@@ -185,28 +184,8 @@ class FarmerController extends Controller
     {
         $this->authorize('delete', $farmer);
 
-        $farmer->load(['fields.harvests.inspections']);
-        $photoPaths = [];
-
-        foreach ($farmer->fields as $field) {
-            if ($field->photo_path) {
-                $photoPaths[] = $field->photo_path;
-            }
-            foreach ($field->harvests as $harvest) {
-                foreach ($harvest->inspections as $inspection) {
-                    if ($inspection->photo_path) {
-                        $photoPaths[] = $inspection->photo_path;
-                    }
-                }
-            }
-        }
-
         $farmer->delete();
 
-        foreach ($photoPaths as $path) {
-            Storage::disk('public')->delete($path);
-        }
-
-        return redirect()->route('farmers.index')->with('status', 'Data petani berhasil dihapus.');
+        return redirect()->route('farmers.index')->with('status', 'Data petani berhasil diarsipkan. Riwayat lahan dan panen tetap aman tersimpan.');
     }
 }

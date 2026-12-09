@@ -41,11 +41,15 @@
                 @forelse ($inspections as $inspection)
                     <tr class="border-b border-neutral-100 last:border-0">
                         <td class="px-4 py-3 font-mono text-xs">
-                            <a href="{{ route('harvests.show', $inspection->harvest) }}" class="font-semibold text-emerald-700 hover:underline">
-                                {{ $inspection->harvest?->note_number }}
-                            </a>
+                            @if ($inspection->harvest && ! $inspection->harvest->trashed())
+                                <a href="{{ route('harvests.show', $inspection->harvest) }}" class="font-semibold text-emerald-700 hover:underline">
+                                    {{ $inspection->harvest->note_number }}
+                                </a>
+                            @else
+                                <x-relation-label :model="$inspection->harvest" attribute="note_number" />
+                            @endif
                         </td>
-                        <td class="px-4 py-3">{{ $inspection->harvest?->field?->farmer?->full_name ?? '—' }}</td>
+                        <td class="px-4 py-3"><x-relation-label :model="$inspection->harvest?->field?->farmer" attribute="full_name" /></td>
                         <td class="px-4 py-3 capitalize">{{ $inspection->tobacco_condition }} • {{ $inspection->leaf_position }}</td>
                         <td class="px-4 py-3">
                             <span class="rounded-full px-2.5 py-0.5 text-xs font-bold
@@ -55,7 +59,13 @@
                         </td>
                         <td class="px-4 py-3 text-right font-semibold">{{ number_format((float) $inspection->weight_kg, 2, ',', '.') }} kg</td>
                         <td class="px-4 py-3 text-right text-xs">{{ $inspection->moisture_pct ?? '-' }}% / {{ $inspection->leaf_integrity ?? '-' }}%</td>
-                        <td class="px-4 py-3 text-xs">{{ $inspection->inspector?->name ?? $inspection->officer?->user?->name ?? '—' }}</td>
+                        <td class="px-4 py-3 text-xs">
+                            @if ($inspection->inspector)
+                                <x-relation-label :model="$inspection->inspector" />
+                            @else
+                                <x-relation-label :model="$inspection->officer?->user" />
+                            @endif
+                        </td>
                     </tr>
                 @empty
                     <tr><td colspan="7" class="px-4 py-6 text-center text-neutral-400">Belum ada data inspeksi.</td></tr>

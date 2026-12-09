@@ -6,10 +6,12 @@ use App\Models\Concerns\BelongsToWarehouse;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class FieldOfficer extends Model
 {
     use BelongsToWarehouse;
+    use SoftDeletes;
 
     protected $fillable = [
         'warehouse_id',
@@ -21,12 +23,12 @@ class FieldOfficer extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     public function district(): BelongsTo
     {
-        return $this->belongsTo(District::class);
+        return $this->belongsTo(District::class)->withTrashed();
     }
 
     public function inspections(): HasMany

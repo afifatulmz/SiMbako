@@ -9,7 +9,7 @@
             <span class="font-mono text-xs font-semibold text-emerald-700">{{ $farmer->code }}</span>
             <h1 class="text-2xl font-bold text-neutral-900">{{ $farmer->full_name }}</h1>
             <p class="text-sm text-neutral-500">
-                Kec. {{ $farmer->district?->name ?? '—' }} • Gudang {{ $farmer->warehouse?->name ?? '—' }}
+                Kec. <x-relation-label :model="$farmer->district" /> • Gudang <x-relation-label :model="$farmer->warehouse" />
             </p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -20,7 +20,7 @@
                 <a href="{{ route('fields.create', ['farmer_id' => $farmer->id]) }}" class="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white">+ Tambah Lahan</a>
             @endcan
             @can('delete', $farmer)
-                <form method="POST" action="{{ route('farmers.destroy', $farmer) }}" onsubmit="return confirm('Hapus data petani ini beserta lahan dan panen terkait?')">
+                <form method="POST" action="{{ route('farmers.destroy', $farmer) }}" onsubmit="return confirm('Arsipkan data petani ini? Profil akan dinonaktifkan dari pilihan aktif, sementara riwayat lahan dan panen yang sudah tercatat tetap tersimpan aman.')">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50">Hapus Petani</button>
@@ -67,7 +67,7 @@
                             <div>
                                 <p class="font-medium text-neutral-900">{{ $field->name }}</p>
                                 <p class="text-xs text-neutral-500">
-                                    {{ $field->variety?->name ?? 'Tanpa varietas' }} • {{ $field->area_ha ?? '-' }} ha • {{ $field->season?->name ?? '-' }}
+                                    <x-relation-label :model="$field->variety" fallback="Tanpa varietas" /> • {{ $field->area_ha ?? '-' }} ha • <x-relation-label :model="$field->season" fallback="-" />
                                 </p>
                             </div>
                             <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold

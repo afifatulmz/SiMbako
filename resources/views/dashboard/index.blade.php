@@ -97,7 +97,7 @@
                             <tr class="transition hover:bg-stone-50/80">
                                 <td class="whitespace-nowrap px-5 py-3 font-mono text-xs text-stone-500">{{ $wh->code }}</td>
                                 <td class="px-5 py-3 font-semibold text-stone-900">{{ $wh->name }}</td>
-                                <td class="px-5 py-3 text-stone-600">{{ $wh->district?->name ?? '—' }}</td>
+                                <td class="px-5 py-3 text-stone-600"><x-relation-label :model="$wh->district" /></td>
                                 <td class="whitespace-nowrap px-5 py-3 text-right tabular-nums text-stone-700">{{ $wh->farmers_count }}</td>
                                 <td class="whitespace-nowrap px-5 py-3 text-right tabular-nums text-stone-700">{{ $wh->fields_count }}</td>
                                 <td class="whitespace-nowrap px-5 py-3 text-right font-semibold tabular-nums text-emerald-800">{{ number_format((float) ($wh->harvests_sum_weight_kg ?? 0), 2, ',', '.') }} kg</td>
@@ -221,7 +221,7 @@
                                     <span class="shrink-0"><x-status-badge :status="$eff" /></span>
                                 </div>
                                 <p class="mt-1 text-xs text-stone-500">
-                                    {{ $schedule->field?->name }} • Target {{ $schedule->planned_date->translatedFormat('d M Y') }}
+                                    <x-relation-label :model="$schedule->field" /> • Target {{ $schedule->planned_date?->translatedFormat('d M Y') ?? '—' }}
                                 </p>
                             </li>
                         @endforeach
@@ -243,9 +243,9 @@
                         @foreach ($recentInspections as $inspection)
                             <li class="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-1">
                                 <div class="min-w-0">
-                                    <p class="truncate font-medium text-stone-800">{{ $inspection->harvest?->field?->farmer?->full_name ?? '—' }}</p>
+                                    <p class="truncate font-medium text-stone-800"><x-relation-label :model="$inspection->harvest?->field?->farmer" attribute="full_name" /></p>
                                     <p class="mt-0.5 text-xs text-stone-500 tabular-nums">
-                                        {{ $inspection->inspected_at->translatedFormat('d M H:i') }} •
+                                        {{ $inspection->inspected_at?->translatedFormat('d M H:i') ?? '—' }} •
                                         <span class="capitalize">{{ $inspection->leaf_position }}</span> ({{ number_format((float) $inspection->weight_kg, 1, ',', '.') }} kg)
                                     </p>
                                 </div>
@@ -291,11 +291,15 @@
                     @forelse ($recentHarvests as $harvest)
                         <tr class="transition hover:bg-stone-50/80">
                             <td class="whitespace-nowrap px-5 py-3 font-mono text-xs">
-                                <a href="{{ route('harvests.show', $harvest) }}" class="font-semibold text-emerald-800 hover:underline">{{ $harvest->note_number }}</a>
+                                @if (! $harvest->trashed())
+                                    <a href="{{ route('harvests.show', $harvest) }}" class="font-semibold text-emerald-800 hover:underline">{{ $harvest->note_number }}</a>
+                                @else
+                                    <span>{{ $harvest->note_number }}</span>
+                                @endif
                             </td>
-                            <td class="px-5 py-3 font-medium text-stone-900">{{ $harvest->field?->farmer?->full_name ?? '—' }}</td>
-                            <td class="px-5 py-3 text-stone-600">{{ $harvest->field?->name ?? '—' }}</td>
-                            <td class="whitespace-nowrap px-5 py-3 text-stone-600">{{ $harvest->harvest_date->translatedFormat('d M Y') }}</td>
+                            <td class="px-5 py-3 font-medium text-stone-900"><x-relation-label :model="$harvest->field?->farmer" attribute="full_name" /></td>
+                            <td class="px-5 py-3 text-stone-600"><x-relation-label :model="$harvest->field" /></td>
+                            <td class="whitespace-nowrap px-5 py-3 text-stone-600">{{ $harvest->harvest_date?->translatedFormat('d M Y') ?? '—' }}</td>
                             <td class="whitespace-nowrap px-5 py-3">
                                 <span class="inline-flex rounded-full border border-stone-200 bg-stone-100 px-2.5 py-0.5 text-xs font-medium capitalize text-stone-700">
                                     {{ $harvest->leaf_stage }}

@@ -64,9 +64,9 @@ class UserController extends Controller
             'warehouse_id' => [
                 Rule::requiredIf($actor->isRole('admin_operator')),
                 'nullable',
-                'exists:warehouses,id',
+                Rule::exists('warehouses', 'id')->whereNull('deleted_at'),
             ],
-            'district_id' => ['nullable', 'exists:districts,id'],
+            'district_id' => ['nullable', Rule::exists('districts', 'id')->whereNull('deleted_at')],
             'employee_no' => ['nullable', 'string', 'max:30', 'unique:field_officers,employee_no'],
         ]);
 
@@ -170,8 +170,8 @@ class UserController extends Controller
         $validated = $request->validate([
             'action' => ['required', Rule::in(['approve', 'reject', 'deactivate'])],
             'role' => ['nullable', Rule::in($allowedRoles)],
-            'warehouse_id' => ['nullable', 'exists:warehouses,id'],
-            'district_id' => ['nullable', 'exists:districts,id'],
+            'warehouse_id' => ['nullable', Rule::exists('warehouses', 'id')->whereNull('deleted_at')],
+            'district_id' => ['nullable', Rule::exists('districts', 'id')->whereNull('deleted_at')],
             'rejection_reason' => ['nullable', 'string', 'max:500'],
         ]);
 

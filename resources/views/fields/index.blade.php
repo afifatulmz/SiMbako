@@ -41,8 +41,8 @@
                             {{ $field->status }}
                         </span>
                     </div>
-                    <p class="mt-1 text-sm text-neutral-600">{{ $field->farmer?->full_name }}</p>
-                    <p class="text-xs text-neutral-500">Kec. {{ $field->district?->name ?? '—' }} • {{ $field->variety?->code ?? '—' }}</p>
+                    <p class="mt-1 text-sm text-neutral-600"><x-relation-label :model="$field->farmer" attribute="full_name" /></p>
+                    <p class="text-xs text-neutral-500">Kec. <x-relation-label :model="$field->district" /> • <x-relation-label :model="$field->variety" attribute="code" /></p>
                 </div>
 
                 <div class="mt-4 flex items-center justify-between border-t border-neutral-100 pt-3 text-xs text-neutral-500">

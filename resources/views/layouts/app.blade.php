@@ -87,10 +87,10 @@
         </nav>
 
         <div class="m-3 rounded-xl border border-emerald-900/90 bg-emerald-900/40 px-4 py-3 text-xs text-emerald-200">
-            <p class="truncate font-semibold text-white">{{ $authUser?->warehouse?->name ?? 'Pusat Lintas Gudang' }}</p>
+            <p class="truncate font-semibold text-white"><x-relation-label :model="$authUser?->warehouse" fallback="Pusat Lintas Gudang" /></p>
             <p class="mt-1 truncate text-[11px] text-emerald-300">Musim: {{ $activeSeason?->name ?? 'Belum diatur' }}</p>
             @if ($authUser?->isRole('petugas_lapangan') && $authUser?->fieldOfficer?->district)
-                <p class="mt-0.5 truncate text-[11px] text-amber-300">Binaan: Kec. {{ $authUser->fieldOfficer->district->name }}</p>
+                <p class="mt-0.5 truncate text-[11px] text-amber-300">Binaan: Kec. <x-relation-label :model="$authUser->fieldOfficer->district" /></p>
             @endif
         </div>
     </aside>

@@ -44,8 +44,13 @@
                         </span>
                     </div>
                     <p class="text-xs text-neutral-500">
-                        Lahan: <a href="{{ route('fields.show', $schedule->field) }}" class="font-medium text-emerald-700 hover:underline">{{ $schedule->field?->name }}</a>
-                        ({{ $schedule->field?->farmer?->full_name }}) • Kec. {{ $schedule->field?->district?->name ?? '—' }} • {{ $schedule->field?->variety?->code ?? '—' }}
+                        Lahan:
+                        @if ($schedule->field && ! $schedule->field->trashed())
+                            <a href="{{ route('fields.show', $schedule->field) }}" class="font-medium text-emerald-700 hover:underline">{{ $schedule->field->name }}</a>
+                        @else
+                            <x-relation-label :model="$schedule->field" />
+                        @endif
+                        (<x-relation-label :model="$schedule->field?->farmer" attribute="full_name" />) • Kec. <x-relation-label :model="$schedule->field?->district" /> • <x-relation-label :model="$schedule->field?->variety" attribute="code" />
                     </p>
                     <p class="text-xs text-neutral-600">
                         Target: <strong>{{ $schedule->planned_date->translatedFormat('d M Y') }}</strong>

@@ -8,10 +8,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Harvest extends Model
 {
     use BelongsToWarehouse;
+    use SoftDeletes;
 
     protected $fillable = [
         'warehouse_id',
@@ -48,6 +50,7 @@ class Harvest extends Model
         $prefix = 'NT-'.$date->format('Ym').'-';
 
         $latest = static::withoutGlobalScopes()
+            ->withTrashed()
             ->where('note_number', 'like', $prefix.'%')
             ->lockForUpdate()
             ->pluck('note_number')
@@ -56,7 +59,7 @@ class Harvest extends Model
 
         $nextSequence = $latest + 1;
 
-        while (static::withoutGlobalScopes()->where('note_number', $prefix.str_pad((string) $nextSequence, 4, '0', STR_PAD_LEFT))->exists()) {
+        while (static::withoutGlobalScopes()->withTrashed()->where('note_number', $prefix.str_pad((string) $nextSequence, 4, '0', STR_PAD_LEFT))->exists()) {
             $nextSequence++;
         }
 
@@ -65,17 +68,17 @@ class Harvest extends Model
 
     public function field(): BelongsTo
     {
-        return $this->belongsTo(Field::class);
+        return $this->belongsTo(Field::class)->withTrashed();
     }
 
     public function season(): BelongsTo
     {
-        return $this->belongsTo(Season::class);
+        return $this->belongsTo(Season::class)->withTrashed();
     }
 
     public function recorder(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'recorded_by');
+        return $this->belongsTo(User::class, 'recorded_by')->withTrashed();
     }
 
     public function inspections(): HasMany
@@ -103,7 +106,7 @@ class Harvest extends Model
             $districtId = $user->fieldOfficer?->district_id;
 
             return $districtId
-                ? $query->whereHas('field', fn (Builder $q) => $q->where('district_id', $districtId))
+                ? $query->whereHas('field', fn (Builder $q) => $q->withTrashed()->where('district_id', $districtId))
                 : $query->whereRaw('1 = 0');
         }
 
@@ -111,7 +114,7 @@ class Harvest extends Model
             $farmerId = $user->farmer?->id;
 
             return $farmerId
-                ? $query->whereHas('field', fn (Builder $q) => $q->where('farmer_id', $farmerId))
+                ? $query->whereHas('field', fn (Builder $q) => $q->withTrashed()->where('farmer_id', $farmerId))
                 : $query->whereRaw('1 = 0');
         }
 

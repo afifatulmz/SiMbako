@@ -16,8 +16,13 @@
             </span>
             <h1 class="mt-1 text-2xl font-bold text-neutral-900">{{ $field->name }}</h1>
             <p class="text-sm text-neutral-500">
-                Petani: <a href="{{ route('farmers.show', $field->farmer) }}" class="font-medium text-emerald-700 hover:underline">{{ $field->farmer?->full_name }}</a>
-                • Kec. {{ $field->district?->name ?? '—' }}
+                Petani:
+                @if ($field->farmer && ! $field->farmer->trashed())
+                    <a href="{{ route('farmers.show', $field->farmer) }}" class="font-medium text-emerald-700 hover:underline">{{ $field->farmer->full_name }}</a>
+                @else
+                    <x-relation-label :model="$field->farmer" attribute="full_name" />
+                @endif
+                • Kec. <x-relation-label :model="$field->district" />
             </p>
         </div>
 
@@ -31,7 +36,7 @@
                 @endif
             @endcan
             @can('delete', $field)
-                <form method="POST" action="{{ route('fields.destroy', $field) }}" onsubmit="return confirm('Hapus lahan ini beserta jadwal dan data panen terkait?')">
+                <form method="POST" action="{{ route('fields.destroy', $field) }}" onsubmit="return confirm('Arsipkan lahan ini? Lahan akan dinonaktifkan dari pilihan aktif, sementara riwayat jadwal dan panen yang sudah tercatat tetap tersimpan aman.')">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50">Hapus Lahan</button>
@@ -45,8 +50,8 @@
             <div class="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs">
                 <h2 class="mb-3 font-semibold text-neutral-900">Spesifikasi Lahan</h2>
                 <dl class="space-y-2 text-sm">
-                    <div class="flex justify-between"><dt class="text-neutral-500">Varietas</dt><dd class="font-medium">{{ $field->variety?->name ?? '—' }}</dd></div>
-                    <div class="flex justify-between"><dt class="text-neutral-500">Musim</dt><dd>{{ $field->season?->name ?? '—' }}</dd></div>
+                    <div class="flex justify-between"><dt class="text-neutral-500">Varietas</dt><dd class="font-medium"><x-relation-label :model="$field->variety" /></dd></div>
+                    <div class="flex justify-between"><dt class="text-neutral-500">Musim</dt><dd><x-relation-label :model="$field->season" /></dd></div>
                     <div class="flex justify-between"><dt class="text-neutral-500">Luas</dt><dd>{{ $field->area_ha ? number_format((float) $field->area_ha, 2, ',', '.').' ha' : '—' }}</dd></div>
                     <div class="flex justify-between"><dt class="text-neutral-500">Jenis Tanah</dt><dd>{{ $field->soil_type ?? '—' }}</dd></div>
                     <div class="flex justify-between"><dt class="text-neutral-500">Tanggal Tanam</dt><dd>{{ $field->planting_date?->translatedFormat('d M Y') ?? 'Belum diatur' }}</dd></div>

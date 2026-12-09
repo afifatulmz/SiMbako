@@ -6,10 +6,12 @@ use App\Models\Concerns\BelongsToWarehouse;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class PlantingSchedule extends Model
 {
     use BelongsToWarehouse;
+    use SoftDeletes;
 
     protected $fillable = [
         'warehouse_id',
@@ -30,7 +32,7 @@ class PlantingSchedule extends Model
 
     public function field(): BelongsTo
     {
-        return $this->belongsTo(Field::class);
+        return $this->belongsTo(Field::class)->withTrashed();
     }
 
     public function effectiveStatus(): string
@@ -52,7 +54,7 @@ class PlantingSchedule extends Model
             $districtId = $user->fieldOfficer?->district_id;
 
             return $districtId
-                ? $query->whereHas('field', fn (Builder $q) => $q->where('district_id', $districtId))
+                ? $query->whereHas('field', fn (Builder $q) => $q->withTrashed()->where('district_id', $districtId))
                 : $query->whereRaw('1 = 0');
         }
 
@@ -60,7 +62,7 @@ class PlantingSchedule extends Model
             $farmerId = $user->farmer?->id;
 
             return $farmerId
-                ? $query->whereHas('field', fn (Builder $q) => $q->where('farmer_id', $farmerId))
+                ? $query->whereHas('field', fn (Builder $q) => $q->withTrashed()->where('farmer_id', $farmerId))
                 : $query->whereRaw('1 = 0');
         }
 

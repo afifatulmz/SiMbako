@@ -78,9 +78,9 @@
                         </td>
                         <td class="px-4 py-3 text-xs font-semibold">{{ $target->role }}</td>
                         <td class="px-4 py-3 text-xs">
-                            <p>{{ $target->warehouse?->name ?? 'Belum ditentukan' }}</p>
+                            <p><x-relation-label :model="$target->warehouse" fallback="Belum ditentukan" /></p>
                             @if ($target->fieldOfficer?->district)
-                                <p class="text-neutral-500">Kec. {{ $target->fieldOfficer->district->name }}</p>
+                                <p class="text-neutral-500">Kec. <x-relation-label :model="$target->fieldOfficer->district" /></p>
                             @endif
                         </td>
                         <td class="px-4 py-3">
@@ -134,6 +134,13 @@
                                         {{ $target->status === 'aktif' ? 'Nonaktifkan' : 'Aktifkan' }}
                                     </button>
                                 </form>
+                                @can('delete', $target)
+                                    <form method="POST" action="{{ route('users.destroy', $target) }}" class="ml-2 inline" onsubmit="return confirm('Arsipkan akun pengguna ini? Akun akan dinonaktifkan dari pilihan aktif, sementara riwayat transaksi yang sudah tercatat tetap tersimpan aman.')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="text-xs font-medium text-rose-600 hover:underline">Hapus</button>
+                                    </form>
+                                @endcan
                             @endif
                         </td>
                     </tr>

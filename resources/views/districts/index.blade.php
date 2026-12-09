@@ -46,7 +46,7 @@
                         <td class="px-4 py-3 text-right">{{ $district->farmers_count }}</td>
                         <td class="px-4 py-3 text-right">{{ $district->fields_count }}</td>
                         <td class="px-4 py-3 text-right">
-                            <form method="POST" action="{{ route('districts.destroy', $district) }}" onsubmit="return confirm('Hapus kecamatan ini?')">
+                            <form method="POST" action="{{ route('districts.destroy', $district) }}" onsubmit="return confirm('Arsipkan kecamatan ini? Data akan dinonaktifkan dari pilihan aktif, sementara riwayat transaksi yang sudah tercatat tetap tersimpan aman.')">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="text-xs font-medium text-rose-600 hover:underline">Hapus</button>

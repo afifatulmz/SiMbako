@@ -27,7 +27,7 @@ class ReportController extends Controller
         $harvests = Harvest::with(['field.district', 'field.farmer', 'field.variety', 'field.warehouse', 'season', 'inspections'])
             ->forUser($user)
             ->when($seasonId, fn ($q) => $q->where('season_id', $seasonId))
-            ->when($districtId, fn ($q) => $q->whereHas('field', fn ($fq) => $fq->where('district_id', $districtId)))
+            ->when($districtId, fn ($q) => $q->whereHas('field', fn ($fq) => $fq->withTrashed()->where('district_id', $districtId)))
             ->when($warehouseId && $user->isRole('admin_operator'), fn ($q) => $q->where('warehouse_id', $warehouseId))
             ->latest('harvest_date')
             ->paginate(20)

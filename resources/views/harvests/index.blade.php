@@ -49,10 +49,10 @@
                         <td class="px-4 py-3 font-mono text-xs">
                             <a href="{{ route('harvests.show', $harvest) }}" class="font-semibold text-emerald-700 hover:underline">{{ $harvest->note_number }}</a>
                         </td>
-                        <td class="px-4 py-3">{{ $harvest->harvest_date->translatedFormat('d M Y') }}</td>
+                        <td class="px-4 py-3">{{ $harvest->harvest_date?->translatedFormat('d M Y') ?? '—' }}</td>
                         <td class="px-4 py-3">
-                            <p class="font-medium">{{ $harvest->field?->farmer?->full_name ?? '—' }}</p>
-                            <p class="text-xs text-neutral-500">{{ $harvest->field?->name }} • {{ $harvest->field?->variety?->code ?? '-' }}</p>
+                            <p class="font-medium"><x-relation-label :model="$harvest->field?->farmer" attribute="full_name" /></p>
+                            <p class="text-xs text-neutral-500"><x-relation-label :model="$harvest->field" /> • <x-relation-label :model="$harvest->field?->variety" attribute="code" fallback="-" /></p>
                         </td>
                         <td class="px-4 py-3 capitalize">{{ $harvest->leaf_stage }}</td>
                         <td class="px-4 py-3 text-right font-semibold">{{ number_format((float) $harvest->weight_kg, 2, ',', '.') }} kg</td>

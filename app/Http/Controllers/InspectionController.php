@@ -56,7 +56,7 @@ class InspectionController extends Controller
         $this->authorize('create', Inspection::class);
 
         $validated = $request->validate([
-            'harvest_id' => ['required', 'exists:harvests,id'],
+            'harvest_id' => ['required', Rule::exists('harvests', 'id')->whereNull('deleted_at')],
             'inspected_at' => ['required', 'date'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.tobacco_condition' => ['required', Rule::in(['basah', 'kering'])],
@@ -180,13 +180,9 @@ class InspectionController extends Controller
     {
         $this->authorize('delete', $inspection);
 
-        if ($inspection->photo_path) {
-            Storage::disk('public')->delete($inspection->photo_path);
-        }
-
         $harvest = $inspection->harvest;
         $inspection->delete();
 
-        return redirect()->route('harvests.show', $harvest)->with('status', 'Baris inspeksi berhasil dihapus.');
+        return redirect()->route('harvests.show', $harvest)->with('status', 'Baris inspeksi berhasil diarsipkan.');
     }
 }

@@ -13,7 +13,7 @@
             <span class="font-mono text-xs font-bold text-emerald-700">{{ $harvest->note_number }}</span>
             <h1 class="text-2xl font-bold text-neutral-900">Detail Setoran &amp; Sortasi Panen</h1>
             <p class="text-sm text-neutral-500">
-                {{ $harvest->field?->farmer?->full_name }} • {{ $harvest->field?->name }} • {{ $harvest->harvest_date->translatedFormat('d M Y') }}
+                <x-relation-label :model="$harvest->field?->farmer" attribute="full_name" /> • <x-relation-label :model="$harvest->field" /> • {{ $harvest->harvest_date?->translatedFormat('d M Y') ?? '—' }}
             </p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -26,7 +26,7 @@
                 </a>
             @endcan
             @can('delete', $harvest)
-                <form method="POST" action="{{ route('harvests.destroy', $harvest) }}" onsubmit="return confirm('Hapus nota panen ini beserta seluruh item sortasinya?')">
+                <form method="POST" action="{{ route('harvests.destroy', $harvest) }}" onsubmit="return confirm('Arsipkan nota panen ini? Nota akan dinonaktifkan dari daftar aktif, sementara riwayat sortasi tetap tersimpan aman.')">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50">Hapus Nota</button>
@@ -50,7 +50,7 @@
         </div>
         <div class="rounded-2xl border border-neutral-200 bg-white p-4 shadow-xs">
             <p class="text-xs text-neutral-500">Tahap Petik / Varietas</p>
-            <p class="mt-1 text-lg font-bold capitalize text-neutral-900">{{ $harvest->leaf_stage }} • {{ $harvest->field?->variety?->code ?? '—' }}</p>
+            <p class="mt-1 text-lg font-bold capitalize text-neutral-900">{{ $harvest->leaf_stage }} • <x-relation-label :model="$harvest->field?->variety" attribute="code" /></p>
         </div>
     </div>
 
@@ -98,7 +98,7 @@
                         </td>
                         @can('delete', $item)
                             <td class="px-4 py-3 text-right">
-                                <form method="POST" action="{{ route('inspections.destroy', $item) }}" onsubmit="return confirm('Hapus baris sortasi ini?')">
+                                <form method="POST" action="{{ route('inspections.destroy', $item) }}" onsubmit="return confirm('Arsipkan baris sortasi ini? Data akan dinonaktifkan dari daftar aktif, sementara histori tetap tersimpan aman.')">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="text-xs font-medium text-rose-600 hover:underline">Hapus</button>

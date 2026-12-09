@@ -6,6 +6,7 @@ use App\Models\District;
 use App\Models\Warehouse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class WarehouseController extends Controller
@@ -31,7 +32,7 @@ class WarehouseController extends Controller
         $validated = $request->validate([
             'code' => ['required', 'string', 'max:30', 'unique:warehouses,code'],
             'name' => ['required', 'string', 'max:255'],
-            'district_id' => ['nullable', 'exists:districts,id'],
+            'district_id' => ['nullable', Rule::exists('districts', 'id')->whereNull('deleted_at')],
             'phone' => ['nullable', 'string', 'max:30'],
             'address' => ['nullable', 'string'],
         ]);
@@ -48,7 +49,7 @@ class WarehouseController extends Controller
         $validated = $request->validate([
             'code' => ['required', 'string', 'max:30', 'unique:warehouses,code,'.$warehouse->id],
             'name' => ['required', 'string', 'max:255'],
-            'district_id' => ['nullable', 'exists:districts,id'],
+            'district_id' => ['nullable', Rule::exists('districts', 'id')->whereNull('deleted_at')],
             'phone' => ['nullable', 'string', 'max:30'],
             'address' => ['nullable', 'string'],
         ]);
@@ -62,21 +63,8 @@ class WarehouseController extends Controller
     {
         $this->authorize('delete', $warehouse);
 
-        $hasRelations = $warehouse->users()->exists()
-            || $warehouse->farmers()->withoutGlobalScopes()->exists()
-            || $warehouse->fields()->withoutGlobalScopes()->exists()
-            || $warehouse->harvests()->withoutGlobalScopes()->exists()
-            || $warehouse->varieties()->withoutGlobalScopes()->exists()
-            || $warehouse->gradeStandards()->withoutGlobalScopes()->exists();
-
-        if ($hasRelations) {
-            return back()->withErrors([
-                'warehouse' => 'Gudang tidak dapat dihapus karena masih memiliki data pengguna, petani, lahan, panen, varietas, atau standar grade terkait.',
-            ]);
-        }
-
         $warehouse->delete();
 
-        return redirect()->route('warehouses.index')->with('status', 'Gudang mitra berhasil dihapus.');
+        return redirect()->route('warehouses.index')->with('status', 'Gudang mitra berhasil diarsipkan. Riwayat transaksi terkait tetap aman tersimpan.');
     }
 }

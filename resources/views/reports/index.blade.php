@@ -73,10 +73,10 @@
                 @forelse ($harvests as $harvest)
                     <tr class="border-b border-neutral-100 last:border-0">
                         <td class="px-4 py-3 font-mono text-xs">{{ $harvest->note_number }}</td>
-                        <td class="px-4 py-3">{{ $harvest->harvest_date->translatedFormat('d M Y') }}</td>
-                        <td class="px-4 py-3">{{ $harvest->field?->district?->name ?? '—' }}</td>
-                        <td class="px-4 py-3">{{ $harvest->field?->farmer?->full_name ?? '—' }}</td>
-                        <td class="px-4 py-3">{{ $harvest->field?->variety?->code ?? '—' }}</td>
+                        <td class="px-4 py-3">{{ $harvest->harvest_date?->translatedFormat('d M Y') ?? '—' }}</td>
+                        <td class="px-4 py-3"><x-relation-label :model="$harvest->field?->district" /></td>
+                        <td class="px-4 py-3"><x-relation-label :model="$harvest->field?->farmer" attribute="full_name" /></td>
+                        <td class="px-4 py-3"><x-relation-label :model="$harvest->field?->variety" attribute="code" /></td>
                         <td class="px-4 py-3 text-right font-semibold">{{ number_format((float) $harvest->weight_kg, 2, ',', '.') }}</td>
                         <td class="px-4 py-3 text-right">{{ number_format($harvest->sortedWeight(), 2, ',', '.') }}</td>
                         <td class="px-4 py-3 text-right">

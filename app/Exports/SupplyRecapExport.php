@@ -4,6 +4,7 @@ namespace App\Exports;
 
 use App\Models\Harvest;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
@@ -33,7 +34,7 @@ class SupplyRecapExport implements FromCollection, ShouldAutoSize, WithHeadings,
         ])
             ->forUser($this->user)
             ->when($this->seasonId, fn ($q) => $q->where('season_id', $this->seasonId))
-            ->when($this->districtId, fn ($q) => $q->whereHas('field', fn ($fq) => $fq->where('district_id', $this->districtId)))
+            ->when($this->districtId, fn ($q) => $q->whereHas('field', fn ($fq) => $fq->withTrashed()->where('district_id', $this->districtId)))
             ->when($this->warehouseId && $this->user->isRole('admin_operator'), fn ($q) => $q->where('warehouse_id', $this->warehouseId))
             ->orderByDesc('harvest_date')
             ->get();
@@ -71,15 +72,15 @@ class SupplyRecapExport implements FromCollection, ShouldAutoSize, WithHeadings,
 
         return [
             $row->note_number,
-            $row->harvest_date?->format('Y-m-d'),
-            $row->field?->warehouse?->name ?? '-',
-            $row->field?->district?->name ?? '-',
-            $row->season?->name ?? '-',
-            $row->field?->farmer?->full_name ?? '-',
+            $row->harvest_date?->format('Y-m-d') ?? '-',
+            $this->labelWithTrashed($row->field?->warehouse ?? $row->warehouse, 'name'),
+            $this->labelWithTrashed($row->field?->district, 'name'),
+            $this->labelWithTrashed($row->season, 'name'),
+            $this->labelWithTrashed($row->field?->farmer, 'full_name'),
             $row->field?->farmer?->code ?? '-',
-            $row->field?->name ?? '-',
-            $row->field?->variety?->name ?? '-',
-            ucfirst($row->leaf_stage),
+            $this->labelWithTrashed($row->field, 'name'),
+            $this->labelWithTrashed($row->field?->variety, 'name'),
+            ucfirst((string) $row->leaf_stage),
             (float) $row->weight_kg,
             $row->sortedWeight(),
             $gradeA,
@@ -93,5 +94,20 @@ class SupplyRecapExport implements FromCollection, ShouldAutoSize, WithHeadings,
         return [
             1 => ['font' => ['bold' => true]],
         ];
+    }
+
+    private function labelWithTrashed(?Model $model, string $attribute): string
+    {
+        if (! $model) {
+            return '-';
+        }
+
+        $value = (string) ($model->getAttribute($attribute) ?? '-');
+
+        if (method_exists($model, 'trashed') && $model->trashed()) {
+            return $value.' (Nonaktif)';
+        }
+
+        return $value;
     }
 }
