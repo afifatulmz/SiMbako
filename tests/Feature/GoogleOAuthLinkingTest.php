@@ -41,8 +41,8 @@ class GoogleOAuthLinkingTest extends TestCase
     public function test_preregistered_farmer_is_auto_linked_and_activated_on_google_login(): void
     {
         config([
-            'services.google.client_id' => 'dummy-client-id',
-            'services.google.client_secret' => 'dummy-client-secret',
+            'services.google.client_id' => '123456789-testclient.apps.googleusercontent.com',
+            'services.google.client_secret' => 'GOCSPX-testsecret123456',
         ]);
 
         $district = District::create(['name' => 'Ambulu']);
@@ -88,8 +88,8 @@ class GoogleOAuthLinkingTest extends TestCase
     public function test_unregistered_google_user_gets_pending_status_and_is_blocked_from_operational_routes(): void
     {
         config([
-            'services.google.client_id' => 'dummy-client-id',
-            'services.google.client_secret' => 'dummy-client-secret',
+            'services.google.client_id' => '123456789-testclient.apps.googleusercontent.com',
+            'services.google.client_secret' => 'GOCSPX-testsecret123456',
         ]);
 
         $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -170,5 +170,55 @@ class GoogleOAuthLinkingTest extends TestCase
         $this->get(route('auth.google.callback'))
             ->assertRedirect(route('login'))
             ->assertSessionHasErrors('oauth');
+    }
+
+    public function test_pending_google_user_is_activated_when_matching_active_farmer_is_registered(): void
+    {
+        config([
+            'services.google.client_id' => '123456789-testclient.apps.googleusercontent.com',
+            'services.google.client_secret' => 'GOCSPX-testsecret123456',
+        ]);
+
+        $district = District::create(['name' => 'Ambulu']);
+        $warehouse = Warehouse::create(['code' => 'GDG-ACT', 'name' => 'Gudang Aktif', 'district_id' => $district->id]);
+
+        $pendingUser = User::create([
+            'name' => 'Petani Pending',
+            'email' => 'pending.petani@gmail.com',
+            'google_id' => 'google-uid-pending',
+            'role' => 'petani',
+            'status' => 'menunggu_persetujuan',
+        ]);
+
+        $farmer = Farmer::create([
+            'warehouse_id' => $warehouse->id,
+            'user_id' => null,
+            'district_id' => $district->id,
+            'code' => 'PTN-ACT-01',
+            'full_name' => 'Petani Aktif',
+            'email' => 'pending.petani@gmail.com',
+            'status' => 'aktif',
+        ]);
+
+        $socialiteUser = Mockery::mock(SocialiteUser::class);
+        $socialiteUser->shouldReceive('getId')->andReturn('google-uid-pending');
+        $socialiteUser->shouldReceive('getEmail')->andReturn('pending.petani@gmail.com');
+        $socialiteUser->shouldReceive('getName')->andReturn('Petani Pending');
+        $socialiteUser->shouldReceive('getRaw')->andReturn(['email_verified' => true]);
+
+        $provider = Mockery::mock();
+        $provider->shouldReceive('enablePKCE')->once()->andReturnSelf();
+        $provider->shouldReceive('user')->once()->andReturn($socialiteUser);
+
+        Socialite::shouldReceive('driver')->with('google')->once()->andReturn($provider);
+
+        $this->get(route('auth.google.callback'))
+            ->assertRedirect(route('dashboard'));
+
+        $pendingUser->refresh();
+        $farmer->refresh();
+        $this->assertSame('aktif', $pendingUser->status);
+        $this->assertSame($warehouse->id, $pendingUser->warehouse_id);
+        $this->assertSame($pendingUser->id, $farmer->user_id);
     }
 }

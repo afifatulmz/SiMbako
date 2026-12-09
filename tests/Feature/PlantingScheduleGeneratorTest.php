@@ -79,5 +79,20 @@ class PlantingScheduleGeneratorTest extends TestCase
         $firstStage->refresh();
         $this->assertSame('selesai', $firstStage->status);
         $this->assertSame('2026-05-01', $firstStage->actual_date->toDateString());
+
+        // Regenerating schedules updates planned dates while preserving completed actual_date & notes
+        $this->actingAs($admin)
+            ->post(route('schedules.generate', $field), [
+                'planting_date' => '2026-06-10',
+            ])
+            ->assertRedirect(route('fields.show', $field));
+
+        $regenerated = PlantingSchedule::where('field_id', $field->id)->orderBy('sequence_order')->get();
+        $this->assertCount(7, $regenerated);
+        $this->assertSame('2026-06-10', $regenerated->firstWhere('sequence_order', 3)->planned_date->toDateString());
+        $preservedFirst = $regenerated->firstWhere('sequence_order', 1);
+        $this->assertSame('selesai', $preservedFirst->status);
+        $this->assertSame('2026-05-01', $preservedFirst->actual_date->toDateString());
+        $this->assertSame('Bibit sudah disemai', $preservedFirst->notes);
     }
 }

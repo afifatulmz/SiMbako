@@ -121,8 +121,30 @@ class HarvestInspectionReportTest extends TestCase
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
 
-        // Excel export accessible by admin_gudang, forbidden for petani
+        // Excel export & /reports index accessible by admin_gudang, forbidden for petani
+        $this->actingAs($admin)->get(route('reports.index'))->assertOk();
         $this->actingAs($admin)->get(route('reports.excel'))->assertOk();
+        $this->actingAs($farmerUser)->get(route('reports.index'))->assertForbidden();
         $this->actingAs($farmerUser)->get(route('reports.excel'))->assertForbidden();
+    }
+
+    public function test_harvest_cannot_be_recorded_for_unapproved_field(): void
+    {
+        $district = District::create(['name' => 'Mayang']);
+        $warehouse = Warehouse::create(['code' => 'GDG-M2', 'name' => 'Gudang M2', 'district_id' => $district->id]);
+        $admin = User::create(['warehouse_id' => $warehouse->id, 'name' => 'Admin M2', 'email' => 'am2@test.id', 'role' => 'admin_gudang', 'status' => 'aktif']);
+        $farmer = Farmer::create(['warehouse_id' => $warehouse->id, 'district_id' => $district->id, 'code' => 'PTN-M2-1', 'full_name' => 'Petani M2', 'status' => 'aktif']);
+        $pendingField = Field::create(['warehouse_id' => $warehouse->id, 'farmer_id' => $farmer->id, 'district_id' => $district->id, 'name' => 'Lahan Pending', 'status' => 'menunggu_verifikasi']);
+
+        $this->actingAs($admin)
+            ->post(route('harvests.store'), [
+                'field_id' => $pendingField->id,
+                'harvest_date' => '2026-08-15',
+                'leaf_stage' => 'kaki',
+                'weight_kg' => 50,
+            ])
+            ->assertSessionHasErrors('field_id');
+
+        $this->assertDatabaseCount('harvests', 0);
     }
 }

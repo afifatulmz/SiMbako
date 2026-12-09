@@ -111,7 +111,7 @@
                                     <select name="district_id" class="rounded-lg border border-neutral-300 px-2 py-1 text-xs">
                                         <option value="">-- Kecamatan --</option>
                                         @foreach ($districts as $district)
-                                            <option value="{{ $district->id }}">{{ $district->name }}</option>
+                                            <option value="{{ $district->id }}" @selected($target->fieldOfficer?->district_id === $district->id)>{{ $district->name }}</option>
                                         @endforeach
                                     </select>
                                     <button type="submit" name="action" value="approve" class="rounded-lg bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white">Setujui</button>
@@ -119,9 +119,17 @@
                                     <button type="submit" name="action" value="reject" class="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white">Tolak</button>
                                 </form>
                             @elseif ($target->id !== $actor->id && $target->role !== 'admin_operator')
-                                <form method="POST" action="{{ route('users.approve', $target) }}" class="inline">
+                                <form method="POST" action="{{ route('users.approve', $target) }}" class="inline-flex flex-wrap items-center gap-2">
                                     @csrf
                                     <input type="hidden" name="action" value="{{ $target->status === 'aktif' ? 'deactivate' : 'approve' }}">
+                                    @if ($target->status !== 'aktif' && $actor->isRole('admin_operator') && ! $target->warehouse_id)
+                                        <select name="warehouse_id" required class="rounded-lg border border-neutral-300 px-2 py-1 text-xs">
+                                            <option value="">-- Pilih Gudang --</option>
+                                            @foreach ($warehouses as $wh)
+                                                <option value="{{ $wh->id }}">{{ $wh->name }}</option>
+                                            @endforeach
+                                        </select>
+                                    @endif
                                     <button type="submit" class="text-xs font-medium text-neutral-700 hover:underline">
                                         {{ $target->status === 'aktif' ? 'Nonaktifkan' : 'Aktifkan' }}
                                     </button>

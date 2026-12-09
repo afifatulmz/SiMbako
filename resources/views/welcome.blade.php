@@ -17,7 +17,7 @@
                     <p class="font-bold tracking-tight">SiMbako</p>
                     <p class="text-xs text-emerald-200">Kemitraan Tembakau Kabupaten Jember</p>
                 </div>
-            </img>
+            </div>
             <a href="{{ route('login') }}" class="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-emerald-900 shadow-sm transition hover:bg-stone-100">
                 Masuk Portal
             </a>
@@ -47,7 +47,7 @@
                     </a>
                     <a href="{{ route('login') }}"
                        class="inline-flex items-center rounded-xl border border-emerald-400/50 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-800">
-                        Halaman Login
+                        Masuk dengan Email
                     </a>
                 </div>
             </div>
