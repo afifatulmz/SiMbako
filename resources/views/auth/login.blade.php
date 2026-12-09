@@ -34,6 +34,23 @@
             <p class="font-semibold">Konfigurasi Google OAuth belum lengkap / belum valid</p>
             <p class="mt-0.5">Periksa <code class="font-mono">GOOGLE_CLIENT_ID</code> (format <code class="font-mono">angka-kode.apps.googleusercontent.com</code>) dan <code class="font-mono">GOOGLE_CLIENT_SECRET</code> di <code class="font-mono">.env</code>.</p>
         </div>
+    @elseif (app()->environment('local'))
+        @php
+            $redirectUrl = (string) config('services.google.redirect');
+            $redirectHost = parse_url($redirectUrl, PHP_URL_HOST);
+            $redirectPort = parse_url($redirectUrl, PHP_URL_PORT);
+            $expectedHttpHost = $redirectHost ? $redirectHost.($redirectPort ? ':'.$redirectPort : '') : null;
+            $expectedOrigin = $expectedHttpHost ? (parse_url($redirectUrl, PHP_URL_SCHEME) ?: 'http').'://'.$expectedHttpHost : null;
+        @endphp
+        @if ($expectedHttpHost && request()->getHttpHost() !== $expectedHttpHost)
+            <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                <p class="font-semibold">Host akses berbeda dari Redirect URI Google</p>
+                <p class="mt-0.5">
+                    Anda mengakses melalui <code class="font-mono">{{ request()->getHttpHost() }}</code>, sedangkan callback Google mengarah ke <code class="font-mono">{{ $expectedHttpHost }}</code>.
+                    Buka melalui <a href="{{ $expectedOrigin }}/login" class="font-semibold underline">{{ $expectedOrigin }}/login</a> agar session login Google valid.
+                </p>
+            </div>
+        @endif
     @endif
 
     <a href="{{ route('auth.google') }}"

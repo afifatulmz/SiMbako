@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
 use Throwable;
 
 class GoogleAuthController extends Controller
@@ -64,13 +65,37 @@ class GoogleAuthController extends Controller
             ]);
         }
 
+        if ($request->filled('error')) {
+            return redirect()->route('login')->withErrors([
+                'oauth' => 'Autentikasi Google dibatalkan atau ditolak oleh Google ('.$request->string('error')->toString().'). Silakan coba lagi.',
+            ]);
+        }
+
         try {
             $googleUser = Socialite::driver('google')
                 ->enablePKCE()
                 ->user();
-        } catch (Throwable $e) {
+        } catch (InvalidStateException $e) {
+            report($e);
+
+            $message = 'Sesi login Google tidak valid atau sudah kedaluwarsa (parameter state tidak cocok).';
+            if (app()->environment('local')) {
+                $redirectHost = parse_url((string) config('services.google.redirect'), PHP_URL_HOST);
+                $message .= " Pastikan Anda membuka aplikasi dari host yang sama dengan GOOGLE_REDIRECT_URI ({$redirectHost}), bukan mencampur localhost dan 127.0.0.1.";
+            }
+
             return redirect()->route('login')
-                ->withErrors(['oauth' => 'Autentikasi Google gagal, dibatalkan, atau parameter state tidak valid. Silakan coba lagi.']);
+                ->withErrors(['oauth' => $message]);
+        } catch (Throwable $e) {
+            report($e);
+
+            $message = 'Autentikasi Google gagal diproses. Silakan coba lagi.';
+            if (app()->environment('local')) {
+                $message .= ' Detail: '.$e->getMessage();
+            }
+
+            return redirect()->route('login')
+                ->withErrors(['oauth' => $message]);
         }
 
         $email = strtolower((string) $googleUser->getEmail());

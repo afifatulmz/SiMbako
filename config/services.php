@@ -39,6 +39,23 @@ return [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect' => env('GOOGLE_REDIRECT_URI', rtrim((string) env('APP_URL', 'http://localhost'), '/').'/auth/google/callback'),
+        'guzzle' => (static function (): array {
+            $caBundle = env('GOOGLE_CA_BUNDLE') ?: env('CURL_CA_BUNDLE') ?: env('SSL_CERT_FILE');
+
+            if (! $caBundle && ! ini_get('curl.cainfo') && ! ini_get('openssl.cafile')) {
+                foreach ([
+                    'C:\\laragon\\etc\\ssl\\cacert.pem',
+                    'C:\\php\\extras\\ssl\\cacert.pem',
+                ] as $candidate) {
+                    if (@is_file($candidate)) {
+                        $caBundle = $candidate;
+                        break;
+                    }
+                }
+            }
+
+            return $caBundle ? ['verify' => $caBundle] : [];
+        })(),
     ],
 
 ];

@@ -9,6 +9,7 @@ use App\Models\Warehouse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
 use Mockery;
 use Tests\TestCase;
 
@@ -139,5 +140,35 @@ class GoogleOAuthLinkingTest extends TestCase
             ->assertRedirect(route('dashboard'));
 
         $this->assertAuthenticatedAs($operator);
+    }
+
+    public function test_google_callback_with_error_parameter_redirects_with_clear_message(): void
+    {
+        config([
+            'services.google.client_id' => '123456789-testclient.apps.googleusercontent.com',
+            'services.google.client_secret' => 'GOCSPX-testsecret123456',
+        ]);
+
+        $this->get(route('auth.google.callback', ['error' => 'access_denied']))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('oauth');
+    }
+
+    public function test_google_callback_with_invalid_state_logs_and_redirects_with_error(): void
+    {
+        config([
+            'services.google.client_id' => '123456789-testclient.apps.googleusercontent.com',
+            'services.google.client_secret' => 'GOCSPX-testsecret123456',
+        ]);
+
+        $provider = Mockery::mock();
+        $provider->shouldReceive('enablePKCE')->once()->andReturnSelf();
+        $provider->shouldReceive('user')->once()->andThrow(new InvalidStateException);
+
+        Socialite::shouldReceive('driver')->with('google')->once()->andReturn($provider);
+
+        $this->get(route('auth.google.callback'))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('oauth');
     }
 }

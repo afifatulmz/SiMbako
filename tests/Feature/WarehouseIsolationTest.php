@@ -126,4 +126,34 @@ class WarehouseIsolationTest extends TestCase
         $this->actingAs($farmerUser1)->get(route('farmers.create'))->assertForbidden();
         $this->actingAs($farmerUser1)->get(route('harvests.create'))->assertForbidden();
     }
+
+    public function test_unreadable_encrypted_nik_does_not_crash_farmers_listing(): void
+    {
+        $district = District::create(['name' => 'Ambulu']);
+        $warehouse = Warehouse::create(['code' => 'GDG-X', 'name' => 'Gudang X', 'district_id' => $district->id]);
+        $operator = User::create([
+            'name' => 'Admin Operator',
+            'email' => 'op-nik@simbako.id',
+            'role' => 'admin_operator',
+            'status' => 'aktif',
+        ]);
+
+        $farmerId = DB::table('farmers')->insertGetId([
+            'warehouse_id' => $warehouse->id,
+            'district_id' => $district->id,
+            'code' => 'PTN-LEGACY-01',
+            'full_name' => 'Petani Kunci Lama',
+            'nik' => 'invalid-encrypted-payload-from-old-app-key',
+            'status' => 'aktif',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $farmer = Farmer::withoutGlobalScopes()->findOrFail($farmerId);
+        $this->assertNull($farmer->masked_nik);
+
+        $this->actingAs($operator)->get(route('farmers.index'))
+            ->assertOk()
+            ->assertSee('Petani Kunci Lama');
+    }
 }

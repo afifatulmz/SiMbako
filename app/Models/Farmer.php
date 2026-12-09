@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToWarehouse;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
@@ -34,7 +35,17 @@ class Farmer extends Model
     protected function maskedNik(): Attribute
     {
         return Attribute::get(function (): ?string {
-            $nik = $this->nik;
+            try {
+                $nik = $this->nik;
+            } catch (DecryptException) {
+                $rawNik = $this->getRawOriginal('nik');
+
+                if (is_string($rawNik) && preg_match('/^\d{4,16}$/', $rawNik)) {
+                    $nik = $rawNik;
+                } else {
+                    return null;
+                }
+            }
 
             if (! is_string($nik) || $nik === '') {
                 return null;
