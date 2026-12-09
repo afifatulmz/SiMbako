@@ -95,4 +95,23 @@ class PlantingScheduleGeneratorTest extends TestCase
         $this->assertSame('2026-05-01', $preservedFirst->actual_date->toDateString());
         $this->assertSame('Bibit sudah disemai', $preservedFirst->notes);
     }
+
+    public function test_schedule_cannot_be_generated_for_unapproved_field(): void
+    {
+        $district = District::create(['name' => 'Kalisat']);
+        $warehouse = Warehouse::create(['code' => 'GDG-K2', 'name' => 'Gudang K2', 'district_id' => $district->id]);
+        $admin = User::create(['warehouse_id' => $warehouse->id, 'name' => 'Admin K2', 'email' => 'agk2@test.id', 'role' => 'admin_gudang', 'status' => 'aktif']);
+        $farmer = Farmer::create(['warehouse_id' => $warehouse->id, 'district_id' => $district->id, 'code' => 'PTN-K2-1', 'full_name' => 'Petani K2', 'status' => 'aktif']);
+        $rejectedField = Field::create(['warehouse_id' => $warehouse->id, 'farmer_id' => $farmer->id, 'district_id' => $district->id, 'name' => 'Lahan Ditolak', 'status' => 'ditolak']);
+
+        $this->actingAs($admin)
+            ->post(route('schedules.generate', $rejectedField), [
+                'planting_date' => '2026-06-15',
+            ])
+            ->assertSessionHasErrors('field');
+
+        $rejectedField->refresh();
+        $this->assertNull($rejectedField->planting_date);
+        $this->assertDatabaseCount('planting_schedules', 0);
+    }
 }

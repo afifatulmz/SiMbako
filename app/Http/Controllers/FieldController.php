@@ -236,7 +236,7 @@ class FieldController extends Controller
             StatusLog::log($field, $validated['status'], $validated['note'] ?? null, $request->user()->id);
 
             if ($validated['status'] === 'disetujui' && $field->planting_date) {
-                $generator->generateForField($field->load('variety'));
+                $generator->generateForField($field->load('variety'), forceRegenerate: true);
             }
         });
 

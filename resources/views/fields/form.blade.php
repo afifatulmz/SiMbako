@@ -171,6 +171,19 @@ document.addEventListener('DOMContentLoaded', () => {
         lngInput.value = pos.lng.toFixed(8);
     });
 
+    function syncMarkerFromInputs() {
+        const lat = parseFloat(latInput.value);
+        const lng = parseFloat(lngInput.value);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+            return;
+        }
+        marker.setLatLng([lat, lng]);
+        map.panTo([lat, lng]);
+    }
+
+    latInput.addEventListener('change', syncMarkerFromInputs);
+    lngInput.addEventListener('change', syncMarkerFromInputs);
+
     let polyMode = false;
     let polyPoints = [];
     let polygonLayer = null;

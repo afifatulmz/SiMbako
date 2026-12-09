@@ -147,4 +147,28 @@ class HarvestInspectionReportTest extends TestCase
 
         $this->assertDatabaseCount('harvests', 0);
     }
+
+    public function test_grade_standard_accepts_max_moisture_when_min_moisture_is_empty(): void
+    {
+        $district = District::create(['name' => 'Mayang']);
+        $warehouse = Warehouse::create(['code' => 'GDG-M3', 'name' => 'Gudang M3', 'district_id' => $district->id]);
+        $admin = User::create(['warehouse_id' => $warehouse->id, 'name' => 'Admin M3', 'email' => 'am3@test.id', 'role' => 'admin_gudang', 'status' => 'aktif']);
+
+        $this->actingAs($admin)
+            ->post(route('grade-standards.store'), [
+                'leaf_position' => 'filler',
+                'grade' => 'C',
+                'min_moisture' => null,
+                'max_moisture' => 24,
+                'min_integrity' => 50,
+            ])
+            ->assertRedirect(route('grade-standards.index'));
+
+        $this->assertDatabaseHas('grade_standards', [
+            'warehouse_id' => $warehouse->id,
+            'leaf_position' => 'filler',
+            'grade' => 'C',
+            'max_moisture' => 24,
+        ]);
+    }
 }

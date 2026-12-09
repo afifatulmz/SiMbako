@@ -30,6 +30,13 @@
                     <a href="{{ route('harvests.create', ['field_id' => $field->id]) }}" class="rounded-xl bg-neutral-900 px-4 py-2 text-xs font-semibold text-white">+ Catat Panen</a>
                 @endif
             @endcan
+            @can('delete', $field)
+                <form method="POST" action="{{ route('fields.destroy', $field) }}" onsubmit="return confirm('Hapus lahan ini beserta jadwal dan data panen terkait?')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50">Hapus Lahan</button>
+                </form>
+            @endcan
         </div>
     </div>
 

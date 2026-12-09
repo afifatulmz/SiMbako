@@ -42,6 +42,12 @@ class PlantingScheduleController extends Controller
     {
         $this->authorize('verify', $field);
 
+        if ($field->status !== 'disetujui') {
+            return back()->withErrors([
+                'field' => 'Jadwal tanam hanya dapat dibuat untuk lahan yang sudah disetujui.',
+            ]);
+        }
+
         $validated = $request->validate([
             'planting_date' => ['required', 'date'],
         ]);

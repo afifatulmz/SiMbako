@@ -19,6 +19,13 @@
             @can('create', \App\Models\Field::class)
                 <a href="{{ route('fields.create', ['farmer_id' => $farmer->id]) }}" class="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white">+ Tambah Lahan</a>
             @endcan
+            @can('delete', $farmer)
+                <form method="POST" action="{{ route('farmers.destroy', $farmer) }}" onsubmit="return confirm('Hapus data petani ini beserta lahan dan panen terkait?')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50">Hapus Petani</button>
+                </form>
+            @endcan
         </div>
     </div>
 

@@ -25,6 +25,13 @@
                     + Input Grading Multi-Item
                 </a>
             @endcan
+            @can('delete', $harvest)
+                <form method="POST" action="{{ route('harvests.destroy', $harvest) }}" onsubmit="return confirm('Hapus nota panen ini beserta seluruh item sortasinya?')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50">Hapus Nota</button>
+                </form>
+            @endcan
         </div>
     </div>
 
