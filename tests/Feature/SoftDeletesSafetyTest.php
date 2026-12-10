@@ -155,10 +155,26 @@ class SoftDeletesSafetyTest extends TestCase
         // Dropdowns on create forms must NOT contain soft-deleted masters, and admin_gudang cannot access fields.create
         $this->actingAs($warehouseAdmin)->get(route('fields.create'))->assertForbidden();
 
-        $this->actingAs($officerUser)->get(route('fields.create'))
+        $activeOfficer = User::create([
+            'warehouse_id' => $warehouse->id,
+            'name' => 'Petugas Aktif',
+            'email' => 'pl-aktif-sd@test.id',
+            'role' => 'petugas_lapangan',
+            'status' => 'aktif',
+        ]);
+        FieldOfficer::create([
+            'warehouse_id' => $warehouse->id,
+            'user_id' => $activeOfficer->id,
+            'district_id' => $activeDistrict->id,
+            'employee_no' => 'EMP-SD-02',
+            'phone' => '08123450002',
+        ]);
+
+        $this->actingAs($activeOfficer)->get(route('fields.create'))
             ->assertOk()
             ->assertDontSee('Pak Slamet Arsip')
             ->assertDontSee('Ambulu Lama')
+            ->assertSee('Kalisat Aktif')
             ->assertDontSee('Besuki Lama')
             ->assertDontSee('MT Arsip 2026');
 

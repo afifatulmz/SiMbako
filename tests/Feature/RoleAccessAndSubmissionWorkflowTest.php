@@ -152,6 +152,7 @@ class RoleAccessAndSubmissionWorkflowTest extends TestCase
 
         // Petugas Lapangan mengajukan petani baru
         $this->actingAs($officerUser)->post(route('farmers.store'), [
+            'district_id' => $district->id,
             'full_name' => 'Pak Karso',
             'nik' => '3509010101850001',
             'phone' => '081111222333',
@@ -167,6 +168,7 @@ class RoleAccessAndSubmissionWorkflowTest extends TestCase
         // Petugas Lapangan mengajukan lahan baru untuk petani tersebut
         $this->actingAs($officerUser)->post(route('fields.store'), [
             'farmer_id' => $farmer->id,
+            'district_id' => $district->id,
             'season_id' => $season->id,
             'variety_id' => $variety->id,
             'name' => 'Lahan Krajan 1',

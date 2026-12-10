@@ -21,7 +21,8 @@
             </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-            @if ($user->isRole('petugas_lapangan'))
+            @php $authUser = auth()->user(); @endphp
+            @if ($authUser?->isRole('petugas_lapangan'))
                 <a href="{{ route('farmers.create') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-emerald-700">
                     <span>+ Daftarkan Petani</span>
                 </a>
@@ -31,7 +32,7 @@
                 <a href="{{ route('schedules.index') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-amber-700">
                     <span>Update Jadwal Tanam</span>
                 </a>
-            @elseif ($user->isRole('admin_gudang'))
+            @elseif ($authUser?->isRole('admin_gudang'))
                 @php
                     $pendingSubmissions = (int) ($stats['pendingFields'] ?? 0) + (int) ($stats['pendingFarmers'] ?? 0);
                     $verifyTargetRoute = ((int) ($stats['pendingFields'] ?? 0) === 0 && (int) ($stats['pendingFarmers'] ?? 0) > 0)
@@ -50,7 +51,7 @@
                 <a href="{{ route('inspections.create') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-800/30 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-900 shadow-2xs transition hover:-translate-y-0.5 hover:bg-emerald-50">
                     <span>+ Grading Mutu</span>
                 </a>
-            @elseif ($user->isRole('admin_operator'))
+            @elseif ($authUser?->isRole('admin_operator'))
                 <a href="{{ route('warehouses.index') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-emerald-700">
                     <span>Master Gudang</span>
                 </a>
