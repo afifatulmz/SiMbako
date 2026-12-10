@@ -177,6 +177,10 @@ class FarmerController extends Controller
             StatusLog::log($farmer, $validated['status'], $validated['note'] ?? null, $request->user()->id);
         });
 
+        if ($request->input('redirect_to') === 'index') {
+            return redirect()->route('farmers.index')->with('status', 'Status petani berhasil diperbarui.');
+        }
+
         return redirect()->route('farmers.show', $farmer)->with('status', 'Status petani berhasil diperbarui.');
     }
 

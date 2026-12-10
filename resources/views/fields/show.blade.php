@@ -36,11 +36,17 @@
                 @endif
             @endcan
             @can('delete', $field)
-                <form method="POST" action="{{ route('fields.destroy', $field) }}" onsubmit="return confirm('Arsipkan lahan ini? Lahan akan dinonaktifkan dari pilihan aktif, sementara riwayat jadwal dan panen yang sudah tercatat tetap tersimpan aman.')">
+                <form method="POST" action="{{ route('fields.destroy', $field) }}" onsubmit="return confirm('Arsipkan lahan ini? Lahan akan dinonaktifkan dari pilihan aktif.')">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50">Hapus Lahan</button>
                 </form>
+            @else
+                @if (auth()->user()?->isRole('admin_gudang') && $field->warehouse_id === auth()->user()?->warehouse_id && $field->harvests->isNotEmpty())
+                    <span class="inline-flex items-center rounded-xl border border-stone-200 bg-stone-100 px-3 py-2 text-xs font-medium text-stone-500">
+                        Terkunci (memiliki catatan panen)
+                    </span>
+                @endif
             @endcan
         </div>
     </div>
@@ -63,26 +69,52 @@
                 @endif
             </div>
 
-            @can('verify', $field)
-                <form method="POST" action="{{ route('fields.verify', $field) }}" class="space-y-3 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs">
-                    @csrf
-                    @method('PATCH')
-                    <h2 class="font-semibold text-neutral-900">Verifikasi Admin Gudang</h2>
-                    <div>
-                        <label class="block text-xs font-medium text-neutral-700">Tanggal Tanam (Otomatis buat jadwal jika disetujui)</label>
-                        <input type="date" name="planting_date" value="{{ old('planting_date', $field->planting_date?->toDateString() ?? now()->toDateString()) }}"
-                               class="mt-1 w-full rounded-xl border border-neutral-300 px-3 py-2 text-xs">
+            @if ($field->status === 'menunggu_verifikasi')
+                @can('verify', $field)
+                    <form method="POST" action="{{ route('fields.verify', $field) }}" class="space-y-3 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs">
+                        @csrf
+                        @method('PATCH')
+                        <h2 class="font-semibold text-neutral-900">Verifikasi Admin Gudang</h2>
+                        <div>
+                            <label class="block text-xs font-medium text-neutral-700">Tanggal Tanam (Otomatis buat jadwal jika disetujui)</label>
+                            <input type="date" name="planting_date" value="{{ old('planting_date', $field->planting_date?->toDateString() ?? now()->toDateString()) }}"
+                                   class="mt-1 w-full rounded-xl border border-neutral-300 px-3 py-2 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-neutral-700">Catatan / Alasan Penolakan</label>
+                            <input type="text" name="note" placeholder="Catatan verifikasi" class="mt-1 w-full rounded-xl border border-neutral-300 px-3 py-2 text-xs">
+                        </div>
+                        <div class="flex gap-2">
+                            <button type="submit" name="status" value="disetujui" class="flex-1 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white">Setujui / Konfirmasi</button>
+                            <button type="submit" name="status" value="ditolak" class="flex-1 rounded-xl bg-rose-600 px-3 py-2 text-xs font-semibold text-white">Tolak</button>
+                        </div>
+                    </form>
+                @else
+                    <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 text-xs text-amber-900 shadow-xs">
+                        <h2 class="font-semibold">Status Verifikasi</h2>
+                        <p class="mt-1 text-amber-800">Pengajuan lahan ini sedang menunggu verifikasi dari Admin Gudang.</p>
                     </div>
-                    <div>
-                        <label class="block text-xs font-medium text-neutral-700">Catatan / Alasan Penolakan</label>
-                        <input type="text" name="note" placeholder="Catatan verifikasi" class="mt-1 w-full rounded-xl border border-neutral-300 px-3 py-2 text-xs">
+                @endcan
+            @else
+                <div class="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="font-semibold text-neutral-900">Status Verifikasi</h2>
+                        <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $field->status === 'disetujui' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700' }}">
+                            {{ $field->status }}
+                        </span>
                     </div>
-                    <div class="flex gap-2">
-                        <button type="submit" name="status" value="disetujui" class="flex-1 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white">Setujui / Konfirmasi</button>
-                        <button type="submit" name="status" value="ditolak" class="flex-1 rounded-xl bg-rose-600 px-3 py-2 text-xs font-semibold text-white">Tolak</button>
-                    </div>
-                </form>
-            @endcan
+                    <dl class="mt-3 space-y-2 text-xs">
+                        <div class="flex justify-between gap-2">
+                            <dt class="text-neutral-500">Diverifikasi oleh</dt>
+                            <dd class="font-medium text-neutral-800"><x-relation-label :model="$field->verifiedBy" fallback="Admin Gudang" /></dd>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <dt class="text-neutral-500">Waktu Verifikasi</dt>
+                            <dd class="text-neutral-700">{{ $field->verified_at?->translatedFormat('d M Y H:i') ?? '—' }}</dd>
+                        </div>
+                    </dl>
+                </div>
+            @endif
         </div>
 
         <div class="space-y-6 lg:col-span-2">
@@ -119,8 +151,11 @@
                                 </div>
                                 <p class="mt-1 text-xs text-neutral-500">
                                     Rencana: {{ $schedule->planned_date->translatedFormat('d M Y') }}
+                                    • Realisasi:
                                     @if ($schedule->actual_date)
-                                        • Realisasi: <span class="font-semibold text-emerald-700">{{ $schedule->actual_date->translatedFormat('d M Y') }}</span>
+                                        <span class="font-semibold text-emerald-700">{{ $schedule->actual_date->translatedFormat('d M Y') }}</span>
+                                    @else
+                                        <span class="text-neutral-400">Belum dicatat</span>
                                     @endif
                                 </p>
                             </div>

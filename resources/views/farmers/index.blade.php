@@ -54,6 +54,9 @@
                         <th class="px-5 py-3">Akun OAuth</th>
                         <th class="px-5 py-3">Status</th>
                         <th class="px-5 py-3 text-right">Lahan</th>
+                        @if (auth()->user()?->isRole('admin_gudang'))
+                            <th class="px-5 py-3 text-right">AKSI</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-stone-100">
@@ -93,9 +96,38 @@
                                 </span>
                             </td>
                             <td class="whitespace-nowrap px-5 py-3 text-right font-semibold tabular-nums text-stone-800">{{ $farmer->fields_count }}</td>
+                            @if (auth()->user()?->isRole('admin_gudang'))
+                                <td class="whitespace-nowrap px-5 py-3 text-right">
+                                    @if ($farmer->status === 'menunggu_verifikasi' && auth()->user()?->can('approve', $farmer))
+                                        <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
+                                            <form method="POST" action="{{ route('farmers.status', $farmer) }}" class="inline">
+                                                @csrf
+                                                @method('PATCH')
+                                                <input type="hidden" name="status" value="aktif">
+                                                <input type="hidden" name="redirect_to" value="index">
+                                                <button type="submit" class="rounded-lg bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-emerald-800">
+                                                    Setujui
+                                                </button>
+                                            </form>
+                                            <form method="POST" action="{{ route('farmers.status', $farmer) }}" class="inline-flex items-center gap-1">
+                                                @csrf
+                                                @method('PATCH')
+                                                <input type="hidden" name="status" value="ditolak">
+                                                <input type="hidden" name="redirect_to" value="index">
+                                                <input type="text" name="note" required placeholder="Alasan tolak" class="w-28 rounded-lg border border-stone-300 px-2 py-1 text-xs text-stone-800 focus:border-rose-500 focus:outline-none">
+                                                <button type="submit" class="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-rose-700">
+                                                    Tolak
+                                                </button>
+                                            </form>
+                                        </div>
+                                    @else
+                                        <a href="{{ route('farmers.show', $farmer) }}" class="text-xs font-semibold text-emerald-800 hover:underline">Detail</a>
+                                    @endif
+                                </td>
+                            @endif
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="px-5 py-8 text-center text-xs text-stone-400">Belum ada data petani mitra.</td></tr>
+                        <tr><td colspan="{{ auth()->user()?->isRole('admin_gudang') ? 8 : 7 }}" class="px-5 py-8 text-center text-xs text-stone-400">Belum ada data petani mitra.</td></tr>
                     @endforelse
                 </tbody>
             </table>

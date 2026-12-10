@@ -41,20 +41,12 @@ class PlantingSchedulePolicy
 
     public function update(User $user, PlantingSchedule $plantingSchedule): bool
     {
-        if ($plantingSchedule->warehouse_id !== $user->warehouse_id) {
+        if (! $user->isRole('petugas_lapangan') || $plantingSchedule->warehouse_id !== $user->warehouse_id) {
             return false;
         }
 
-        if ($user->isRole('admin_gudang')) {
-            return true;
-        }
+        $districtId = $user->fieldOfficer?->district_id;
 
-        if ($user->isRole('petugas_lapangan')) {
-            $districtId = $user->fieldOfficer?->district_id;
-
-            return $districtId !== null && $plantingSchedule->field?->district_id === $districtId;
-        }
-
-        return false;
+        return $districtId !== null && $plantingSchedule->field?->district_id === $districtId;
     }
 }

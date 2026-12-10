@@ -68,6 +68,11 @@ class Field extends Model
         return $this->belongsTo(User::class, 'verified_by')->withTrashed();
     }
 
+    public function verifiedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by')->withTrashed();
+    }
+
     public function harvests(): HasMany
     {
         return $this->hasMany(Harvest::class);

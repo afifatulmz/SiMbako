@@ -74,18 +74,16 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::post('/farmers', [FarmerController::class, 'store'])->name('farmers.store');
         Route::get('/fields/create', [FieldController::class, 'create'])->name('fields.create');
         Route::post('/fields', [FieldController::class, 'store'])->name('fields.store');
+        Route::get('/fields/{field}/edit', [FieldController::class, 'edit'])->name('fields.edit');
+        Route::put('/fields/{field}', [FieldController::class, 'update'])->name('fields.update');
+        Route::patch('/fields/{field}', [FieldController::class, 'update']);
+        Route::patch('/schedules/{plantingSchedule}', [PlantingScheduleController::class, 'update'])->name('schedules.update');
     });
 
     Route::middleware('role:petugas_lapangan,admin_gudang')->group(function (): void {
         Route::get('/farmers/{farmer}/edit', [FarmerController::class, 'edit'])->name('farmers.edit');
         Route::put('/farmers/{farmer}', [FarmerController::class, 'update'])->name('farmers.update');
         Route::patch('/farmers/{farmer}', [FarmerController::class, 'update']);
-
-        Route::get('/fields/{field}/edit', [FieldController::class, 'edit'])->name('fields.edit');
-        Route::put('/fields/{field}', [FieldController::class, 'update'])->name('fields.update');
-        Route::patch('/fields/{field}', [FieldController::class, 'update']);
-
-        Route::patch('/schedules/{plantingSchedule}', [PlantingScheduleController::class, 'update'])->name('schedules.update');
     });
 
     Route::middleware('role:admin_gudang')->group(function (): void {

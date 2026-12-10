@@ -46,21 +46,17 @@ class FieldPolicy
 
     public function update(User $user, Field $field): bool
     {
-        if ($field->warehouse_id !== $user->warehouse_id) {
+        if (! $user->isRole('petugas_lapangan') || $field->warehouse_id !== $user->warehouse_id) {
             return false;
         }
 
-        if ($user->isRole('admin_gudang')) {
-            return true;
+        if ($field->status === 'disetujui') {
+            return false;
         }
 
-        if ($user->isRole('petugas_lapangan')) {
-            $districtId = $user->fieldOfficer?->district_id;
+        $districtId = $user->fieldOfficer?->district_id;
 
-            return $districtId !== null && $field->district_id === $districtId;
-        }
-
-        return false;
+        return $districtId !== null && $field->district_id === $districtId;
     }
 
     public function verify(User $user, Field $field): bool
@@ -70,6 +66,8 @@ class FieldPolicy
 
     public function delete(User $user, Field $field): bool
     {
-        return $user->isRole('admin_gudang') && $field->warehouse_id === $user->warehouse_id;
+        return $user->isRole('admin_gudang')
+            && $field->warehouse_id === $user->warehouse_id
+            && ! $field->harvests()->exists();
     }
 }

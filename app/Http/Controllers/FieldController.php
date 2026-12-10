@@ -118,6 +118,7 @@ class FieldController extends Controller
             'season',
             'variety',
             'verifier',
+            'verifiedBy',
             'plantingSchedules',
             'harvests.inspections',
             'statusLogs.user',
@@ -247,9 +248,15 @@ class FieldController extends Controller
     {
         $this->authorize('delete', $field);
 
+        if ($field->harvests()->exists()) {
+            return back()->withErrors([
+                'field' => 'Lahan yang sudah memiliki catatan panen tidak dapat dihapus.',
+            ]);
+        }
+
         $field->delete();
 
-        return redirect()->route('fields.index')->with('status', 'Data lahan berhasil diarsipkan. Riwayat panen tetap aman tersimpan.');
+        return redirect()->route('fields.index')->with('status', 'Data lahan berhasil diarsipkan.');
     }
 
     /**

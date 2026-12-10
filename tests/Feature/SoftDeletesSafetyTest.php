@@ -136,8 +136,22 @@ class SoftDeletesSafetyTest extends TestCase
             'leaf_integrity' => 92.0,
         ]);
 
-        // Soft-delete field, farmer, variety, season, district, and warehouse
-        $this->actingAs($warehouseAdmin)->delete(route('fields.destroy', $field))->assertRedirect(route('fields.index'));
+        $archivableField = Field::create([
+            'warehouse_id' => $warehouse->id,
+            'farmer_id' => $farmer->id,
+            'district_id' => $district->id,
+            'season_id' => $season->id,
+            'variety_id' => $variety->id,
+            'name' => 'Lahan Arsip Tanpa Panen',
+            'planting_date' => '2026-02-01',
+            'status' => 'disetujui',
+        ]);
+
+        // Field with harvests cannot be deleted, while field without harvests is soft-deleted
+        $this->actingAs($warehouseAdmin)->delete(route('fields.destroy', $field))->assertForbidden();
+        $this->assertNotSoftDeleted('fields', ['id' => $field->id]);
+
+        $this->actingAs($warehouseAdmin)->delete(route('fields.destroy', $archivableField))->assertRedirect(route('fields.index'));
         $this->actingAs($warehouseAdmin)->delete(route('farmers.destroy', $farmer))->assertRedirect(route('farmers.index'));
         $this->actingAs($warehouseAdmin)->delete(route('varieties.destroy', $variety))->assertRedirect(route('varieties.index'));
 
@@ -145,7 +159,7 @@ class SoftDeletesSafetyTest extends TestCase
         $this->actingAs($operator)->delete(route('warehouses.destroy', $warehouse))->assertRedirect(route('warehouses.index'));
         $this->actingAs($operator)->delete(route('districts.destroy', $district))->assertRedirect(route('districts.index'));
 
-        $this->assertSoftDeleted('fields', ['id' => $field->id]);
+        $this->assertSoftDeleted('fields', ['id' => $archivableField->id]);
         $this->assertSoftDeleted('farmers', ['id' => $farmer->id]);
         $this->assertSoftDeleted('varieties', ['id' => $variety->id]);
         $this->assertSoftDeleted('seasons', ['id' => $season->id]);
@@ -180,7 +194,7 @@ class SoftDeletesSafetyTest extends TestCase
 
         $this->actingAs($warehouseAdmin)->get(route('harvests.create'))
             ->assertOk()
-            ->assertDontSee('Lahan Timur Arsip');
+            ->assertDontSee('Lahan Arsip Tanpa Panen');
 
         // Dashboard, history, inspections, schedules, reports, PDF, and Excel still return 200 OK
         $this->actingAs($operator)->get(route('dashboard'))->assertOk()->assertSee('Pak Slamet Arsip');
