@@ -52,7 +52,7 @@
 
 <div class="flex min-h-screen">
     {{-- Sidebar Desktop --}}
-    <aside class="hidden w-64 shrink-0 flex-col border-r border-emerald-900/80 bg-gradient-to-b from-emerald-950 via-emerald-950 to-stone-950 text-emerald-50 md:sticky md:top-0 md:flex md:h-screen">
+    <aside class="hidden w-64 shrink-0 flex-col border-r border-emerald-900/80 bg-linear-to-b from-emerald-950 via-emerald-950 to-stone-950 text-emerald-50 md:sticky md:top-0 md:flex md:h-screen">
         <div class="flex h-16 shrink-0 items-center gap-3 border-b border-emerald-900/70 px-5">
             <img src="{{ asset('images/logo-simbako.png') }}" alt="Logo SiMbako" class="h-10 w-10 shrink-0 rounded-xl bg-white object-contain p-1 shadow-sm ring-1 ring-white/20">
             <div class="min-w-0">
@@ -73,7 +73,7 @@
                             @foreach ($groupItems as [$label, $route, $icon, $roles])
                                 @php $active = request()->routeIs(str($route)->beforeLast('.').'*'); @endphp
                                 <a href="{{ route($route) }}"
-                                   class="flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] transition {{ $active ? 'bg-gradient-to-r from-emerald-800 to-emerald-700/90 font-semibold text-white ring-1 ring-emerald-500/40 shadow-sm' : 'text-emerald-100/80 hover:bg-white/5 hover:text-white' }}">
+                                   class="flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] transition {{ $active ? 'bg-linear-to-r from-emerald-800 to-emerald-700/90 font-semibold text-white ring-1 ring-emerald-500/40 shadow-sm' : 'text-emerald-100/80 hover:bg-white/5 hover:text-white' }}">
                                     <svg class="h-4 w-4 shrink-0 {{ $active ? 'text-amber-300' : 'text-emerald-300/80' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/>
                                     </svg>

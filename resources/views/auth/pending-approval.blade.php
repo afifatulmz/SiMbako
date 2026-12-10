@@ -7,9 +7,9 @@
     <link rel="icon" type="image/png" href="{{ asset('images/logo-simbako.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="flex min-h-screen items-center justify-center bg-stone-100 bg-[radial-gradient(ellipse_at_top_left,_#d1fae5,_transparent_50%),radial-gradient(ellipse_at_bottom_right,_#fef3c7,_#f5f5f4_60%)] p-4 text-stone-800 antialiased">
+<body class="flex min-h-screen items-center justify-center bg-linear-to-br from-emerald-100/70 via-stone-100 to-amber-100/60 p-4 text-stone-800 antialiased">
 <div class="w-full max-w-md overflow-hidden rounded-2xl border border-stone-200/90 bg-white shadow-xl shadow-stone-900/5">
-    <div class="h-1.5 w-full {{ $user->status === 'ditolak' ? 'bg-gradient-to-r from-rose-600 to-amber-500' : 'bg-gradient-to-r from-amber-500 to-emerald-700' }}"></div>
+    <div class="h-1.5 w-full {{ $user->status === 'ditolak' ? 'bg-linear-to-r from-rose-600 to-amber-500' : 'bg-linear-to-r from-amber-500 to-emerald-700' }}"></div>
 
     <div class="space-y-6 p-6 text-center md:p-8">
         <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl ring-1 {{ $user->status === 'ditolak' ? 'bg-rose-50 text-rose-700 ring-rose-200' : 'bg-amber-50 text-amber-700 ring-amber-200' }}">
@@ -56,7 +56,7 @@
 
         <form method="POST" action="{{ route('logout') }}">
             @csrf
-            <button type="submit" class="w-full rounded-xl bg-gradient-to-r from-emerald-800 to-emerald-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:from-emerald-700 hover:to-emerald-600">
+            <button type="submit" class="w-full rounded-xl bg-linear-to-r from-emerald-800 to-emerald-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:from-emerald-700 hover:to-emerald-600">
                 Keluar &amp; Kembali ke Login
             </button>
         </form>
