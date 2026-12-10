@@ -9,9 +9,9 @@
         <h1 class="text-2xl font-bold text-neutral-900">Manajemen &amp; Verifikasi Akun</h1>
         <p class="text-sm text-neutral-500">
             @if ($actor->isRole('admin_operator'))
-                Kelola akun Admin Gudang dan setujui pendaftaran akun pengguna.
+                Kelola akun Admin Gudang dan verifikasi pendaftaran akun baru berstatus menunggu persetujuan.
             @else
-                Kelola serta verifikasi akun Petugas Lapangan dan Petani Mitra untuk gudang Anda.
+                Kelola serta verifikasi akun Petugas Lapangan untuk gudang Anda.
             @endif
         </p>
     </div>
@@ -23,11 +23,8 @@
         <select name="role" required class="rounded-xl border border-neutral-300 px-3 py-2 text-sm">
             @if ($actor->isRole('admin_operator'))
                 <option value="admin_gudang">Admin Gudang</option>
-                <option value="petugas_lapangan">Petugas Lapangan</option>
-                <option value="petani">Petani Mitra</option>
             @else
                 <option value="petugas_lapangan">Petugas Lapangan</option>
-                <option value="petani">Petani Mitra</option>
             @endif
         </select>
         @if ($actor->isRole('admin_operator'))
@@ -47,14 +44,6 @@
         @endif
         <input type="text" name="phone" placeholder="No. HP" class="rounded-xl border border-neutral-300 px-3 py-2 text-sm">
         <input type="password" name="password" placeholder="Password (opsional, min 8)" class="rounded-xl border border-neutral-300 px-3 py-2 text-sm">
-        @if ($actor->isRole('admin_operator'))
-            <select name="district_id" class="rounded-xl border border-neutral-300 px-3 py-2 text-sm">
-                <option value="">-- Kecamatan (Petugas/Petani) --</option>
-                @foreach ($districts as $district)
-                    <option value="{{ $district->id }}">{{ $district->name }}</option>
-                @endforeach
-            </select>
-        @endif
         <button type="submit" class="rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Tambah Akun</button>
     </form>
 
@@ -90,15 +79,17 @@
                             </span>
                         </td>
                         <td class="px-4 py-3">
-                            @if ($target->status === 'menunggu_persetujuan')
+                            @if ($target->status === 'menunggu_persetujuan' && $actor->can('update', $target))
                                 <form method="POST" action="{{ route('users.approve', $target) }}" class="flex flex-wrap items-center gap-2">
                                     @csrf
                                     <select name="role" class="rounded-lg border border-neutral-300 px-2 py-1 text-xs">
                                         @if ($actor->isRole('admin_operator'))
                                             <option value="admin_gudang" @selected($target->role === 'admin_gudang')>admin_gudang</option>
+                                            <option value="petugas_lapangan" @selected($target->role === 'petugas_lapangan')>petugas_lapangan</option>
+                                            <option value="petani" @selected($target->role === 'petani')>petani</option>
+                                        @else
+                                            <option value="petugas_lapangan" selected>petugas_lapangan</option>
                                         @endif
-                                        <option value="petugas_lapangan" @selected($target->role === 'petugas_lapangan')>petugas_lapangan</option>
-                                        <option value="petani" @selected($target->role === 'petani')>petani</option>
                                     </select>
                                     @if ($actor->isRole('admin_operator'))
                                         <select name="warehouse_id" class="rounded-lg border border-neutral-300 px-2 py-1 text-xs">
@@ -118,7 +109,7 @@
                                     <input type="text" name="rejection_reason" placeholder="Alasan tolak" class="w-28 rounded-lg border border-neutral-300 px-2 py-1 text-xs">
                                     <button type="submit" name="action" value="reject" class="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white">Tolak</button>
                                 </form>
-                            @elseif ($target->id !== $actor->id && $target->role !== 'admin_operator')
+                            @elseif ($target->id !== $actor->id && $actor->can('update', $target))
                                 <form method="POST" action="{{ route('users.approve', $target) }}" class="inline-flex flex-wrap items-center gap-2">
                                     @csrf
                                     <input type="hidden" name="action" value="{{ $target->status === 'aktif' ? 'deactivate' : 'approve' }}">
@@ -141,6 +132,8 @@
                                         <button type="submit" class="text-xs font-medium text-rose-600 hover:underline">Hapus</button>
                                     </form>
                                 @endcan
+                            @elseif ($target->id === $actor->id)
+                                <span class="text-xs text-neutral-400">Akun Anda</span>
                             @endif
                         </td>
                     </tr>

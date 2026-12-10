@@ -26,16 +26,14 @@ class UserController extends Controller
             ->orderByRaw("CASE WHEN status = 'menunggu_persetujuan' THEN 0 ELSE 1 END")
             ->orderBy('name');
 
-        if ($actor->isRole('admin_gudang')) {
-            $usersQuery->where(function ($query) use ($actor): void {
-                $query->where(function ($q) use ($actor): void {
-                    $q->where('warehouse_id', $actor->warehouse_id)
-                        ->whereIn('role', ['petugas_lapangan', 'petani']);
-                })->orWhere(function ($q): void {
-                    $q->where('status', 'menunggu_persetujuan')
-                        ->whereIn('role', ['petugas_lapangan', 'petani']);
-                });
+        if ($actor->isRole('admin_operator')) {
+            $usersQuery->where(function ($query): void {
+                $query->where('role', 'admin_gudang')
+                    ->orWhere('status', 'menunggu_persetujuan');
             });
+        } elseif ($actor->isRole('admin_gudang')) {
+            $usersQuery->where('warehouse_id', $actor->warehouse_id)
+                ->where('role', 'petugas_lapangan');
         }
 
         $users = $usersQuery->paginate(15)->withQueryString();
@@ -50,9 +48,14 @@ class UserController extends Controller
         $this->authorize('create', User::class);
 
         $actor = $request->user();
+
+        if ($actor->isRole('admin_gudang') && $request->filled('warehouse_id') && (int) $request->input('warehouse_id') !== $actor->warehouse_id) {
+            abort(403, 'Anda tidak berwenang membuat akun untuk gudang lain.');
+        }
+
         $allowedRoles = $actor->isRole('admin_operator')
-            ? ['admin_gudang', 'petugas_lapangan', 'petani']
-            : ['petugas_lapangan', 'petani'];
+            ? ['admin_gudang']
+            : ['petugas_lapangan'];
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -83,7 +86,7 @@ class UserController extends Controller
                 $trashedUser->forceFill([
                     'warehouse_id' => $warehouseId,
                     'name' => $validated['name'],
-                    'password' => $validated['password'] ?: null,
+                    'password' => ($validated['password'] ?? null) ?: null,
                     'phone' => $validated['phone'] ?? null,
                     'address' => $validated['address'] ?? null,
                     'role' => $validated['role'],
@@ -98,7 +101,7 @@ class UserController extends Controller
                     'warehouse_id' => $warehouseId,
                     'name' => $validated['name'],
                     'email' => $email,
-                    'password' => $validated['password'] ?: null,
+                    'password' => ($validated['password'] ?? null) ?: null,
                     'phone' => $validated['phone'] ?? null,
                     'address' => $validated['address'] ?? null,
                     'role' => $validated['role'],
@@ -114,7 +117,7 @@ class UserController extends Controller
                     [
                         'warehouse_id' => $warehouseId,
                         'district_id' => $validated['district_id'] ?? null,
-                        'employee_no' => $validated['employee_no'] ?: ('PL-'.str_pad((string) $newUser->id, 4, '0', STR_PAD_LEFT)),
+                        'employee_no' => ($validated['employee_no'] ?? null) ?: ('PL-'.str_pad((string) $newUser->id, 4, '0', STR_PAD_LEFT)),
                         'phone' => $validated['phone'] ?? null,
                     ]
                 );
@@ -163,9 +166,16 @@ class UserController extends Controller
         $this->authorize('update', $user);
 
         $actor = $request->user();
-        $allowedRoles = $actor->isRole('admin_operator')
-            ? ['admin_gudang', 'petugas_lapangan', 'petani']
-            : ['petugas_lapangan', 'petani'];
+
+        if ($actor->isRole('admin_gudang') && $request->filled('warehouse_id') && (int) $request->input('warehouse_id') !== $actor->warehouse_id) {
+            abort(403, 'Anda tidak berwenang mengelola pengguna untuk gudang lain.');
+        }
+
+        $allowedRoles = match (true) {
+            $actor->isRole('admin_operator') && $user->status === 'menunggu_persetujuan' => ['admin_gudang', 'petugas_lapangan', 'petani'],
+            $actor->isRole('admin_operator') => ['admin_gudang'],
+            default => ['petugas_lapangan'],
+        };
 
         $validated = $request->validate([
             'action' => ['required', Rule::in(['approve', 'reject', 'deactivate'])],
@@ -280,6 +290,6 @@ class UserController extends Controller
             $user->delete();
         });
 
-        return redirect()->route('users.index')->with('status', 'Akun pengguna berhasil dihapus.');
+        return redirect()->route('users.index')->with('status', 'Akun pengguna berhasil diarsipkan. Riwayat transaksi yang sudah tercatat tetap aman tersimpan.');
     }
 }

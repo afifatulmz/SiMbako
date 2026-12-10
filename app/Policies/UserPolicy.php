@@ -14,16 +14,12 @@ class UserPolicy
     public function view(User $user, User $target): bool
     {
         if ($user->isRole('admin_operator')) {
-            return true;
+            return $target->role === 'admin_gudang' || $target->status === 'menunggu_persetujuan';
         }
 
         if ($user->isRole('admin_gudang')) {
-            if ($target->status === 'menunggu_persetujuan' && $target->role !== 'admin_operator') {
-                return true;
-            }
-
             return $target->warehouse_id === $user->warehouse_id
-                && in_array($target->role, ['petugas_lapangan', 'petani'], true);
+                && $target->role === 'petugas_lapangan';
         }
 
         return false;
@@ -36,17 +32,17 @@ class UserPolicy
 
     public function update(User $user, User $target): bool
     {
+        if ($target->id === $user->id) {
+            return false;
+        }
+
         if ($user->isRole('admin_operator')) {
-            return $target->role !== 'admin_operator' || $target->id === $user->id;
+            return $target->role === 'admin_gudang' || $target->status === 'menunggu_persetujuan';
         }
 
         if ($user->isRole('admin_gudang')) {
-            if ($target->status === 'menunggu_persetujuan' && in_array($target->role, ['petugas_lapangan', 'petani'], true)) {
-                return true;
-            }
-
             return $target->warehouse_id === $user->warehouse_id
-                && in_array($target->role, ['petugas_lapangan', 'petani'], true);
+                && $target->role === 'petugas_lapangan';
         }
 
         return false;
@@ -59,11 +55,11 @@ class UserPolicy
         }
 
         if ($user->isRole('admin_operator')) {
-            return $target->role !== 'admin_operator';
+            return $target->role === 'admin_gudang';
         }
 
         return $user->isRole('admin_gudang')
             && $target->warehouse_id === $user->warehouse_id
-            && in_array($target->role, ['petugas_lapangan', 'petani'], true);
+            && $target->role === 'petugas_lapangan';
     }
 }
