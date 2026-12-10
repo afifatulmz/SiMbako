@@ -4,6 +4,7 @@
 
 @section('content')
 <div class="space-y-6">
+    <x-operator-master-tabs />
     <div>
         <h1 class="text-2xl font-bold text-neutral-900">Periode Musim Tanam</h1>
         <p class="text-sm text-neutral-500">Daftar periode musim tanam dan panen tembakau.</p>

@@ -68,12 +68,20 @@
     {{-- Kartu Statistik Utama --}}
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         @php
+            $thirdCard = $authUser?->isRole('admin_operator')
+                ? ['Gudang Mitra Aktif', number_format($stats['activeWarehouses'] ?? 0), 'Lintas kecamatan', 'text-emerald-800', 'bg-emerald-50 text-emerald-700 ring-emerald-200/70', 'border-t-emerald-600', 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5']
+                : ['Perlu Verifikasi', number_format($stats['pendingFields']), 'Menunggu cek', 'text-amber-700', 'bg-amber-50 text-amber-700 ring-amber-200/70', 'border-t-amber-500', 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'];
+
+            $fifthCard = $authUser?->isRole('admin_operator')
+                ? ['Jadwal Terlambat', number_format($stats['overdueSchedules']), 'Pantauan lintas gudang', 'text-amber-700', 'bg-amber-50 text-amber-700 ring-amber-200/70', 'border-t-amber-500', 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z']
+                : ['Jadwal Terlambat', number_format($stats['overdueSchedules']), 'Butuh realisasi', 'text-rose-700', 'bg-rose-50 text-rose-700 ring-rose-200/70', 'border-t-rose-500', 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z'];
+
             $cards = [
                 ['Petani Aktif', number_format($stats['farmers']), 'Terverifikasi', 'text-emerald-800', 'bg-emerald-50 text-emerald-700 ring-emerald-200/70', 'border-t-emerald-600', 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z'],
                 ['Lahan Disetujui', number_format($stats['fields']), 'Aktif tanam', 'text-emerald-800', 'bg-emerald-50 text-emerald-700 ring-emerald-200/70', 'border-t-teal-600', 'M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7'],
-                ['Perlu Verifikasi', number_format($stats['pendingFields']), 'Menunggu cek', 'text-amber-700', 'bg-amber-50 text-amber-700 ring-amber-200/70', 'border-t-amber-500', 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'],
+                $thirdCard,
                 ['Panen Bulan Ini', number_format($stats['harvestWeight'], 0, ',', '.').' kg', 'Bruto masuk', 'text-stone-900', 'bg-stone-100 text-stone-700 ring-stone-200/70', 'border-t-stone-500', 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2'],
-                ['Jadwal Terlambat', number_format($stats['overdueSchedules']), 'Butuh realisasi', 'text-rose-700', 'bg-rose-50 text-rose-700 ring-rose-200/70', 'border-t-rose-500', 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z'],
+                $fifthCard,
             ];
         @endphp
         @foreach ($cards as [$label, $value, $hint, $tone, $iconBg, $topBorder, $icon])

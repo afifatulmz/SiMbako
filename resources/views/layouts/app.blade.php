@@ -25,29 +25,106 @@
         'petugas_lapangan' => 'bg-amber-100 text-amber-800 border-amber-200',
         'petani' => 'bg-sky-100 text-sky-800 border-sky-200',
     ];
-    $menuGroups = [
-        'Utama' => [
-            ['Dashboard', 'dashboard', 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6', ['admin_operator', 'admin_gudang', 'petugas_lapangan', 'petani']],
+    $iconDashboard = 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6';
+    $iconFarmers = 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z';
+    $iconFields = 'M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7';
+    $iconSchedules = 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z';
+    $iconHarvests = 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2';
+    $iconInspections = 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z';
+    $iconVarieties = 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253';
+    $iconGrades = 'M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3';
+    $iconReports = 'M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z';
+    $iconSeasons = 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z';
+    $iconUsers = 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197';
+    $iconDistricts = 'M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z';
+    $iconWarehouses = 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5';
+
+    $menuGroups = match ($authUser?->role) {
+        'admin_operator' => [
+            'UTAMA' => [
+                ['Dashboard', 'dashboard', $iconDashboard, ['admin_operator']],
+            ],
+            'MASTER GLOBAL' => [
+                ['Master Kecamatan', 'districts.index', $iconDistricts, ['admin_operator']],
+                ['Master Gudang', 'warehouses.index', $iconWarehouses, ['admin_operator']],
+                ['Musim Tanam', 'seasons.index', $iconSeasons, ['admin_operator']],
+                ['Manajemen Akun', 'users.index', $iconUsers, ['admin_operator']],
+            ],
+            'MONITORING & LAPORAN' => [
+                ['Laporan', 'reports.index', $iconReports, ['admin_operator']],
+            ],
         ],
-        'Kebun & Kemitraan' => [
-            ['Petani Mitra', 'farmers.index', 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z', ['admin_operator', 'admin_gudang', 'petugas_lapangan']],
-            ['Lahan Tembakau', 'fields.index', 'M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7', ['admin_operator', 'admin_gudang', 'petugas_lapangan', 'petani']],
-            ['Jadwal Tanam', 'schedules.index', 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z', ['admin_operator', 'admin_gudang', 'petugas_lapangan', 'petani']],
+        'admin_gudang' => [
+            'Utama' => [
+                ['Dashboard', 'dashboard', $iconDashboard, ['admin_gudang']],
+            ],
+            'Kebun & Kemitraan' => [
+                ['Petani Mitra', 'farmers.index', $iconFarmers, ['admin_gudang']],
+                ['Lahan Tembakau', 'fields.index', $iconFields, ['admin_gudang']],
+                ['Jadwal Tanam', 'schedules.index', $iconSchedules, ['admin_gudang']],
+            ],
+            'Gudang & Mutu' => [
+                ['Setoran Panen', 'harvests.index', $iconHarvests, ['admin_gudang']],
+                ['Grading Mutu', 'inspections.index', $iconInspections, ['admin_gudang']],
+                ['Varietas', 'varieties.index', $iconVarieties, ['admin_gudang']],
+                ['Standar Grade', 'grade-standards.index', $iconGrades, ['admin_gudang']],
+                ['Laporan', 'reports.index', $iconReports, ['admin_gudang']],
+            ],
+            'Administrasi' => [
+                ['Manajemen Akun', 'users.index', $iconUsers, ['admin_gudang']],
+            ],
         ],
-        'Gudang & Mutu' => [
-            ['Setoran Panen', 'harvests.index', 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2', ['admin_operator', 'admin_gudang', 'petugas_lapangan', 'petani']],
-            ['Grading Mutu', 'inspections.index', 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', ['admin_operator', 'admin_gudang', 'petugas_lapangan', 'petani']],
-            ['Varietas', 'varieties.index', 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253', ['admin_operator', 'admin_gudang', 'petugas_lapangan']],
-            ['Standar Grade', 'grade-standards.index', 'M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3', ['admin_operator', 'admin_gudang', 'petani']],
-            ['Laporan', 'reports.index', 'M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z', ['admin_operator', 'admin_gudang']],
+        'petugas_lapangan' => [
+            'Utama' => [
+                ['Dashboard', 'dashboard', $iconDashboard, ['petugas_lapangan']],
+            ],
+            'Kebun & Kemitraan' => [
+                ['Petani Mitra', 'farmers.index', $iconFarmers, ['petugas_lapangan']],
+                ['Lahan Tembakau', 'fields.index', $iconFields, ['petugas_lapangan']],
+                ['Jadwal Tanam', 'schedules.index', $iconSchedules, ['petugas_lapangan']],
+            ],
         ],
-        'Administrasi' => [
-            ['Musim Tanam', 'seasons.index', 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z', ['admin_operator']],
-            ['Manajemen Akun', 'users.index', 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197', ['admin_operator', 'admin_gudang']],
-            ['Kecamatan', 'districts.index', 'M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z', ['admin_operator']],
-            ['Gudang Mitra', 'warehouses.index', 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5', ['admin_operator']],
+        'petani' => [
+            'Utama' => [
+                ['Dashboard', 'dashboard', $iconDashboard, ['petani']],
+            ],
+            'Portal Petani' => [
+                ['Lahan Saya', 'fields.index', $iconFields, ['petani']],
+                ['Jadwal Tanam', 'schedules.index', $iconSchedules, ['petani']],
+                ['Riwayat Panen', 'harvests.index', $iconHarvests, ['petani']],
+            ],
         ],
-    ];
+        default => [],
+    };
+
+    $bottomNav = match ($authUser?->role) {
+        'admin_operator' => [
+            ['Dasbor', 'dashboard', 'dashboard', $iconDashboard],
+            ['Kecamatan', 'districts.index', 'districts.*', $iconDistricts],
+            ['Gudang', 'warehouses.index', 'warehouses.*', $iconWarehouses],
+            ['Musim', 'seasons.index', 'seasons.*', $iconSeasons],
+            ['Akun', 'users.index', 'users.*', $iconUsers],
+        ],
+        'petugas_lapangan' => [
+            ['Dasbor', 'dashboard', 'dashboard', $iconDashboard],
+            ['Petani', 'farmers.index', 'farmers.*', $iconFarmers],
+            ['Lahan', 'fields.index', 'fields.*', $iconFields],
+            ['Jadwal', 'schedules.index', 'schedules.*', $iconSchedules],
+        ],
+        'petani' => [
+            ['Dasbor', 'dashboard', 'dashboard', $iconDashboard],
+            ['Lahan', 'fields.index', 'fields.*', $iconFields],
+            ['Jadwal', 'schedules.index', 'schedules.*', $iconSchedules],
+            ['Panen', 'harvests.index', 'harvests.*', $iconHarvests],
+        ],
+        default => [
+            ['Dasbor', 'dashboard', 'dashboard', $iconDashboard],
+            ['Petani', 'farmers.index', 'farmers.*', $iconFarmers],
+            ['Lahan', 'fields.index', 'fields.*', $iconFields],
+            ['Jadwal', 'schedules.index', 'schedules.*', $iconSchedules],
+            ['Panen', 'harvests.index', 'harvests.*', $iconHarvests],
+        ],
+    };
 @endphp
 
 <div class="flex min-h-screen">
@@ -201,27 +278,13 @@
 </div>
 
 {{-- Bottom Navigation Mobile-First --}}
-<nav class="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-stone-200 bg-white/95 text-[11px] text-stone-600 shadow-lg backdrop-blur-md md:hidden">
-    <a href="{{ route('dashboard') }}" class="flex flex-col items-center gap-0.5 py-2 {{ request()->routeIs('dashboard') ? 'font-bold text-emerald-800' : 'text-stone-500' }}">
-        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-        <span>Dasbor</span>
-    </a>
-    <a href="{{ route('farmers.index') }}" class="flex flex-col items-center gap-0.5 py-2 {{ request()->routeIs('farmers.*') ? 'font-bold text-emerald-800' : 'text-stone-500' }}">
-        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-        <span>Petani</span>
-    </a>
-    <a href="{{ route('fields.index') }}" class="flex flex-col items-center gap-0.5 py-2 {{ request()->routeIs('fields.*') ? 'font-bold text-emerald-800' : 'text-stone-500' }}">
-        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
-        <span>Lahan</span>
-    </a>
-    <a href="{{ route('schedules.index') }}" class="flex flex-col items-center gap-0.5 py-2 {{ request()->routeIs('schedules.*') ? 'font-bold text-emerald-800' : 'text-stone-500' }}">
-        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-        <span>Jadwal</span>
-    </a>
-    <a href="{{ route('harvests.index') }}" class="flex flex-col items-center gap-0.5 py-2 {{ request()->routeIs('harvests.*') ? 'font-bold text-emerald-800' : 'text-stone-500' }}">
-        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2"/></svg>
-        <span>Panen</span>
-    </a>
+<nav class="fixed inset-x-0 bottom-0 z-20 grid {{ count($bottomNav) === 4 ? 'grid-cols-4' : 'grid-cols-5' }} border-t border-stone-200 bg-white/95 text-[11px] text-stone-600 shadow-lg backdrop-blur-md md:hidden">
+    @foreach ($bottomNav as [$label, $routeName, $pattern, $icon])
+        <a href="{{ route($routeName) }}" class="flex flex-col items-center gap-0.5 py-2 {{ request()->routeIs($pattern) ? 'font-bold text-emerald-800' : 'text-stone-500' }}">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/></svg>
+            <span>{{ $label }}</span>
+        </a>
+    @endforeach
 </nav>
 
 @stack('scripts')

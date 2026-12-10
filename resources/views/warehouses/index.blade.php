@@ -4,6 +4,7 @@
 
 @section('content')
 <div class="space-y-6">
+    <x-operator-master-tabs />
     <div>
         <h1 class="text-2xl font-bold text-neutral-900">Master Gudang Mitra</h1>
         <p class="text-sm text-neutral-500">Kelola unit gudang kemitraan tembakau di Kabupaten Jember.</p>

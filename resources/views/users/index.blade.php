@@ -5,6 +5,7 @@
 @section('content')
 @php $actor = auth()->user(); @endphp
 <div class="space-y-6">
+    <x-operator-master-tabs />
     <div>
         <h1 class="text-2xl font-bold text-neutral-900">Manajemen &amp; Verifikasi Akun</h1>
         <p class="text-sm text-neutral-500">

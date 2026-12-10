@@ -31,6 +31,7 @@ class DashboardController extends Controller
                 ->whereNull('actual_date')
                 ->whereDate('planned_date', '<', today())
                 ->count(),
+            'activeWarehouses' => $user->isRole('admin_operator') ? Warehouse::count() : 0,
         ];
 
         $recentHarvests = Harvest::with(['field.farmer', 'field.variety', 'inspections'])
