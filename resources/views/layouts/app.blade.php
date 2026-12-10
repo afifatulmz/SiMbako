@@ -52,9 +52,9 @@
 
 <div class="flex min-h-screen">
     {{-- Sidebar Desktop --}}
-    <aside class="hidden w-64 shrink-0 flex-col border-r border-emerald-900/80 bg-emerald-950 text-emerald-50 md:sticky md:top-0 md:flex md:h-screen">
-        <div class="flex items-center gap-3 border-b border-emerald-900/80 px-5 py-4">
-            <img src="{{ asset('images/logo-simbako.png') }}" alt="Logo SiMbako" class="h-10 w-10 shrink-0 rounded-xl bg-white object-contain p-1 shadow-sm">
+    <aside class="hidden w-64 shrink-0 flex-col border-r border-emerald-900/80 bg-gradient-to-b from-emerald-950 via-emerald-950 to-stone-950 text-emerald-50 md:sticky md:top-0 md:flex md:h-screen">
+        <div class="flex h-16 shrink-0 items-center gap-3 border-b border-emerald-900/70 px-5">
+            <img src="{{ asset('images/logo-simbako.png') }}" alt="Logo SiMbako" class="h-10 w-10 shrink-0 rounded-xl bg-white object-contain p-1 shadow-sm ring-1 ring-white/20">
             <div class="min-w-0">
                 <p class="truncate text-base font-bold tracking-tight text-white">SiMbako</p>
                 <p class="truncate text-[11px] text-emerald-300/90">Kemitraan Tembakau Jember</p>
@@ -68,13 +68,13 @@
                 @endphp
                 @if (! empty($groupItems))
                     <div>
-                        <p class="mb-2 px-3 text-[10px] font-semibold tracking-wider text-emerald-400/80 uppercase">{{ $groupLabel }}</p>
+                        <p class="mb-2 px-3 text-[10px] font-semibold tracking-wider text-emerald-400/75 uppercase">{{ $groupLabel }}</p>
                         <div class="space-y-1">
                             @foreach ($groupItems as [$label, $route, $icon, $roles])
                                 @php $active = request()->routeIs(str($route)->beforeLast('.').'*'); @endphp
                                 <a href="{{ route($route) }}"
-                                   class="flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] transition {{ $active ? 'bg-emerald-800/90 font-semibold text-white ring-1 ring-emerald-700/70 shadow-xs' : 'text-emerald-100/85 hover:bg-emerald-900/70 hover:text-white' }}">
-                                    <svg class="h-4 w-4 shrink-0 {{ $active ? 'text-amber-300' : 'text-emerald-300/90' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                                   class="flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] transition {{ $active ? 'bg-gradient-to-r from-emerald-800 to-emerald-700/90 font-semibold text-white ring-1 ring-emerald-500/40 shadow-sm' : 'text-emerald-100/80 hover:bg-white/5 hover:text-white' }}">
+                                    <svg class="h-4 w-4 shrink-0 {{ $active ? 'text-amber-300' : 'text-emerald-300/80' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="{{ $icon }}"/>
                                     </svg>
                                     <span class="truncate">{{ $label }}</span>
@@ -86,9 +86,9 @@
             @endforeach
         </nav>
 
-        <div class="m-3 rounded-xl border border-emerald-900/90 bg-emerald-900/40 px-4 py-3 text-xs text-emerald-200">
+        <div class="m-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs text-emerald-200 backdrop-blur-xs">
             <p class="truncate font-semibold text-white"><x-relation-label :model="$authUser?->warehouse" fallback="Pusat Lintas Gudang" /></p>
-            <p class="mt-1 truncate text-[11px] text-emerald-300">Musim: {{ $activeSeason?->name ?? 'Belum diatur' }}</p>
+            <p class="mt-1 truncate text-[11px] text-emerald-300/90">Musim: {{ $activeSeason?->name ?? 'Belum diatur' }}</p>
             @if ($authUser?->isRole('petugas_lapangan') && $authUser?->fieldOfficer?->district)
                 <p class="mt-0.5 truncate text-[11px] text-amber-300">Binaan: Kec. <x-relation-label :model="$authUser->fieldOfficer->district" /></p>
             @endif
@@ -97,7 +97,7 @@
 
     {{-- Konten Utama --}}
     <div class="flex min-w-0 flex-1 flex-col pb-20 md:pb-0">
-        <header class="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-stone-200 bg-white/95 px-4 py-3 backdrop-blur md:px-6">
+        <header class="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-stone-200/90 bg-white/90 px-4 shadow-2xs backdrop-blur-md md:px-6">
             <div class="flex items-center gap-3">
                 <button type="button" onclick="document.getElementById('mobile-drawer').classList.toggle('hidden')"
                         class="rounded-xl border border-stone-200 bg-stone-50 p-2 text-stone-700 hover:bg-stone-100 md:hidden" aria-label="Buka menu">
@@ -109,26 +109,42 @@
                     <p class="text-sm font-bold text-emerald-900">SiMbako</p>
                     <p class="text-[11px] text-stone-500">{{ $authUser?->warehouse?->name ?? 'Pusat' }}</p>
                 </div>
-                <div class="hidden items-center gap-2 text-xs text-stone-600 md:flex">
-                    <span class="rounded-lg border border-stone-200 bg-stone-100 px-2.5 py-1 font-medium text-stone-700">
-                        {{ $authUser?->warehouse?->name ?? 'Lintas Gudang (Pusat)' }}
+                <div class="hidden items-center gap-2.5 text-xs text-stone-600 md:flex">
+                    <span class="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-100/80 px-2.5 py-1 font-medium text-stone-700">
+                        <svg class="h-3.5 w-3.5 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/>
+                        </svg>
+                        <span>{{ $authUser?->warehouse?->name ?? 'Lintas Gudang (Pusat)' }}</span>
                     </span>
-                    <span class="text-stone-400">•</span>
-                    <span>{{ now()->translatedFormat('l, d F Y') }}</span>
+                    <span class="text-stone-300">•</span>
+                    <span class="inline-flex items-center gap-1.5 text-stone-500">
+                        <svg class="h-3.5 w-3.5 text-stone-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        <span>{{ now()->translatedFormat('l, d F Y') }}</span>
+                    </span>
                 </div>
             </div>
 
             <div class="flex items-center gap-3">
-                <div class="text-right">
-                    <p class="text-sm font-semibold leading-tight text-stone-800">{{ $authUser?->name }}</p>
-                    <span class="mt-0.5 inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold {{ $roleBadgeClasses[$authUser?->role] ?? 'bg-stone-100 text-stone-700 border-stone-200' }}">
-                        {{ $roleLabels[$authUser?->role] ?? $authUser?->role }}
-                    </span>
+                <div class="flex items-center gap-2.5">
+                    <div class="hidden text-right sm:block">
+                        <p class="text-sm font-semibold leading-tight text-stone-800">{{ $authUser?->name }}</p>
+                        <span class="mt-0.5 inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold {{ $roleBadgeClasses[$authUser?->role] ?? 'bg-stone-100 text-stone-700 border-stone-200' }}">
+                            {{ $roleLabels[$authUser?->role] ?? $authUser?->role }}
+                        </span>
+                    </div>
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-800 text-xs font-bold text-white shadow-xs ring-2 ring-emerald-100">
+                        {{ strtoupper(mb_substr((string) $authUser?->name, 0, 1)) }}
+                    </div>
                 </div>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <button type="submit" class="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-100">
-                        Keluar
+                    <button type="submit" class="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-700 shadow-2xs transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700">
+                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                        </svg>
+                        <span>Keluar</span>
                     </button>
                 </form>
             </div>
@@ -185,20 +201,25 @@
 </div>
 
 {{-- Bottom Navigation Mobile-First --}}
-<nav class="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-stone-200 bg-white text-[11px] text-stone-600 shadow-lg md:hidden">
-    <a href="{{ route('dashboard') }}" class="flex flex-col items-center py-2.5 {{ request()->routeIs('dashboard') ? 'font-bold text-emerald-800' : '' }}">
+<nav class="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-stone-200 bg-white/95 text-[11px] text-stone-600 shadow-lg backdrop-blur-md md:hidden">
+    <a href="{{ route('dashboard') }}" class="flex flex-col items-center gap-0.5 py-2 {{ request()->routeIs('dashboard') ? 'font-bold text-emerald-800' : 'text-stone-500' }}">
+        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
         <span>Dasbor</span>
     </a>
-    <a href="{{ route('farmers.index') }}" class="flex flex-col items-center py-2.5 {{ request()->routeIs('farmers.*') ? 'font-bold text-emerald-800' : '' }}">
+    <a href="{{ route('farmers.index') }}" class="flex flex-col items-center gap-0.5 py-2 {{ request()->routeIs('farmers.*') ? 'font-bold text-emerald-800' : 'text-stone-500' }}">
+        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
         <span>Petani</span>
     </a>
-    <a href="{{ route('fields.index') }}" class="flex flex-col items-center py-2.5 {{ request()->routeIs('fields.*') ? 'font-bold text-emerald-800' : '' }}">
+    <a href="{{ route('fields.index') }}" class="flex flex-col items-center gap-0.5 py-2 {{ request()->routeIs('fields.*') ? 'font-bold text-emerald-800' : 'text-stone-500' }}">
+        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
         <span>Lahan</span>
     </a>
-    <a href="{{ route('schedules.index') }}" class="flex flex-col items-center py-2.5 {{ request()->routeIs('schedules.*') ? 'font-bold text-emerald-800' : '' }}">
+    <a href="{{ route('schedules.index') }}" class="flex flex-col items-center gap-0.5 py-2 {{ request()->routeIs('schedules.*') ? 'font-bold text-emerald-800' : 'text-stone-500' }}">
+        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
         <span>Jadwal</span>
     </a>
-    <a href="{{ route('harvests.index') }}" class="flex flex-col items-center py-2.5 {{ request()->routeIs('harvests.*') ? 'font-bold text-emerald-800' : '' }}">
+    <a href="{{ route('harvests.index') }}" class="flex flex-col items-center gap-0.5 py-2 {{ request()->routeIs('harvests.*') ? 'font-bold text-emerald-800' : 'text-stone-500' }}">
+        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2"/></svg>
         <span>Panen</span>
     </a>
 </nav>
