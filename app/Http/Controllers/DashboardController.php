@@ -20,6 +20,7 @@ class DashboardController extends Controller
 
         $stats = [
             'farmers' => Farmer::forUser($user)->where('status', 'aktif')->count(),
+            'pendingFarmers' => Farmer::forUser($user)->whereIn('status', ['menunggu_verifikasi', 'menunggu_persetujuan'])->count(),
             'fields' => Field::forUser($user)->where('status', 'disetujui')->count(),
             'pendingFields' => Field::forUser($user)->where('status', 'menunggu_verifikasi')->count(),
             'harvestWeight' => (float) Harvest::forUser($user)

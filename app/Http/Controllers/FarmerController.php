@@ -74,7 +74,7 @@ class FarmerController extends Controller
 
         $farmer = DB::transaction(function () use ($user, $validated): Farmer {
             $code = Farmer::generateCode();
-            $status = $user->isRole('admin_gudang') ? 'aktif' : 'menunggu_persetujuan';
+            $status = $user->isRole('petugas_lapangan') ? 'menunggu_verifikasi' : 'aktif';
 
             $farmer = Farmer::create([
                 'warehouse_id' => $user->warehouse_id,

@@ -21,21 +21,46 @@
             </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-            @can('create', \App\Models\Farmer::class)
+            @if ($user->isRole('petugas_lapangan'))
                 <a href="{{ route('farmers.create') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-emerald-700">
-                    <span>+ Petani</span>
+                    <span>+ Daftarkan Petani</span>
                 </a>
-            @endcan
-            @can('create', \App\Models\Field::class)
                 <a href="{{ route('fields.create') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-800/30 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-900 shadow-2xs transition hover:-translate-y-0.5 hover:bg-emerald-50">
-                    <span>+ Lahan</span>
+                    <span>+ Ajukan Lahan Baru</span>
                 </a>
-            @endcan
-            @can('create', \App\Models\Harvest::class)
+                <a href="{{ route('schedules.index') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-amber-700">
+                    <span>Update Jadwal Tanam</span>
+                </a>
+            @elseif ($user->isRole('admin_gudang'))
+                @php
+                    $pendingSubmissions = (int) ($stats['pendingFields'] ?? 0) + (int) ($stats['pendingFarmers'] ?? 0);
+                    $verifyTargetRoute = ((int) ($stats['pendingFields'] ?? 0) === 0 && (int) ($stats['pendingFarmers'] ?? 0) > 0)
+                        ? route('farmers.index', ['status' => 'menunggu_verifikasi'])
+                        : route('fields.index', ['status' => 'menunggu_verifikasi']);
+                @endphp
+                <a href="{{ $verifyTargetRoute }}" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-emerald-700">
+                    <span>Verifikasi Pengajuan</span>
+                    @if ($pendingSubmissions > 0)
+                        <span class="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-stone-900 tabular-nums">{{ $pendingSubmissions }}</span>
+                    @endif
+                </a>
                 <a href="{{ route('harvests.create') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-amber-700">
                     <span>+ Setoran Panen</span>
                 </a>
-            @endcan
+                <a href="{{ route('inspections.create') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-800/30 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-900 shadow-2xs transition hover:-translate-y-0.5 hover:bg-emerald-50">
+                    <span>+ Grading Mutu</span>
+                </a>
+            @elseif ($user->isRole('admin_operator'))
+                <a href="{{ route('warehouses.index') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-emerald-700">
+                    <span>Master Gudang</span>
+                </a>
+                <a href="{{ route('seasons.index') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-800/30 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-900 shadow-2xs transition hover:-translate-y-0.5 hover:bg-emerald-50">
+                    <span>Musim Tanam</span>
+                </a>
+                <a href="{{ route('users.index') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-amber-700">
+                    <span>Manajemen Akun Admin Gudang</span>
+                </a>
+            @endif
         </div>
     </div>
 

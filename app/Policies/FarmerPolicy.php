@@ -41,7 +41,7 @@ class FarmerPolicy
 
     public function create(User $user): bool
     {
-        return $user->isRole('admin_gudang', 'petugas_lapangan');
+        return $user->isRole('petugas_lapangan');
     }
 
     public function update(User $user, Farmer $farmer): bool

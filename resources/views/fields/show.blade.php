@@ -78,7 +78,7 @@
                         <input type="text" name="note" placeholder="Catatan verifikasi" class="mt-1 w-full rounded-xl border border-neutral-300 px-3 py-2 text-xs">
                     </div>
                     <div class="flex gap-2">
-                        <button type="submit" name="status" value="disetujui" class="flex-1 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white">Setujui Lahan</button>
+                        <button type="submit" name="status" value="disetujui" class="flex-1 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white">Setujui / Konfirmasi</button>
                         <button type="submit" name="status" value="ditolak" class="flex-1 rounded-xl bg-rose-600 px-3 py-2 text-xs font-semibold text-white">Tolak</button>
                     </div>
                 </form>

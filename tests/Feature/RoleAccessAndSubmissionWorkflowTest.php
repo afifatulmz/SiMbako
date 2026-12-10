@@ -1,0 +1,327 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\District;
+use App\Models\Farmer;
+use App\Models\Field;
+use App\Models\FieldOfficer;
+use App\Models\Harvest;
+use App\Models\PlantingSchedule;
+use App\Models\Season;
+use App\Models\User;
+use App\Models\Variety;
+use App\Models\Warehouse;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class RoleAccessAndSubmissionWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_dashboard_shows_role_specific_quick_actions(): void
+    {
+        $district = District::create(['name' => 'Ambulu']);
+        $warehouse = Warehouse::create([
+            'code' => 'GD-AMB-01',
+            'name' => 'Gudang Ambulu',
+            'address' => 'Jl. Raya Ambulu',
+            'district_id' => $district->id,
+        ]);
+
+        $operator = User::create([
+            'name' => 'Operator Pusat',
+            'email' => 'op-rbac@test.id',
+            'role' => 'admin_operator',
+            'status' => 'aktif',
+        ]);
+
+        $warehouseAdmin = User::create([
+            'warehouse_id' => $warehouse->id,
+            'name' => 'Admin Gudang',
+            'email' => 'ag-rbac@test.id',
+            'role' => 'admin_gudang',
+            'status' => 'aktif',
+        ]);
+
+        $officerUser = User::create([
+            'warehouse_id' => $warehouse->id,
+            'name' => 'Petugas Lapangan',
+            'email' => 'pl-rbac@test.id',
+            'role' => 'petugas_lapangan',
+            'status' => 'aktif',
+        ]);
+
+        FieldOfficer::create([
+            'warehouse_id' => $warehouse->id,
+            'user_id' => $officerUser->id,
+            'district_id' => $district->id,
+            'employee_no' => 'PL-RBAC-01',
+            'phone' => '081234567890',
+        ]);
+
+        $this->actingAs($officerUser)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('+ Daftarkan Petani')
+            ->assertSee('+ Ajukan Lahan Baru')
+            ->assertSee('Update Jadwal Tanam')
+            ->assertDontSee('Verifikasi Pengajuan')
+            ->assertDontSee('+ Setoran Panen')
+            ->assertDontSee('+ Grading Mutu')
+            ->assertDontSee('Master Gudang');
+
+        $this->actingAs($warehouseAdmin)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Verifikasi Pengajuan')
+            ->assertSee('+ Setoran Panen')
+            ->assertSee('+ Grading Mutu')
+            ->assertDontSee('+ Daftarkan Petani')
+            ->assertDontSee('+ Ajukan Lahan Baru')
+            ->assertDontSee('Master Gudang');
+
+        $this->actingAs($operator)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Master Gudang')
+            ->assertSee('Musim Tanam')
+            ->assertSee('Manajemen Akun Admin Gudang')
+            ->assertDontSee('+ Daftarkan Petani')
+            ->assertDontSee('+ Ajukan Lahan Baru')
+            ->assertDontSee('+ Setoran Panen')
+            ->assertDontSee('+ Grading Mutu')
+            ->assertDontSee('Verifikasi Pengajuan');
+    }
+
+    public function test_field_officer_submits_farmer_and_field_as_pending_and_warehouse_admin_verifies(): void
+    {
+        $district = District::create(['name' => 'Wuluhan']);
+        $warehouse = Warehouse::create([
+            'code' => 'GD-WUL-01',
+            'name' => 'Gudang Wuluhan',
+            'address' => 'Jl. Raya Wuluhan',
+            'district_id' => $district->id,
+        ]);
+        $otherWarehouse = Warehouse::create([
+            'code' => 'GD-KLS-01',
+            'name' => 'Gudang Kalisat',
+            'address' => 'Jl. Raya Kalisat',
+            'district_id' => $district->id,
+        ]);
+        $season = Season::create([
+            'name' => 'MT 2026 RBAC',
+            'start_date' => '2026-04-01',
+            'end_date' => '2026-10-31',
+            'is_active' => true,
+        ]);
+        $variety = Variety::create([
+            'warehouse_id' => $warehouse->id,
+            'code' => 'BNO-R',
+            'name' => 'Besuki Na-Oogst',
+            'duration_days' => 90,
+            'is_active' => true,
+        ]);
+
+        $officerUser = User::create([
+            'warehouse_id' => $warehouse->id,
+            'name' => 'Petugas Wuluhan',
+            'email' => 'officer-wul@test.id',
+            'role' => 'petugas_lapangan',
+            'status' => 'aktif',
+        ]);
+        FieldOfficer::create([
+            'warehouse_id' => $warehouse->id,
+            'user_id' => $officerUser->id,
+            'district_id' => $district->id,
+            'employee_no' => 'PL-WUL-01',
+            'phone' => '081234567891',
+        ]);
+
+        $warehouseAdmin = User::create([
+            'warehouse_id' => $warehouse->id,
+            'name' => 'Admin Wuluhan',
+            'email' => 'admin-wul@test.id',
+            'role' => 'admin_gudang',
+            'status' => 'aktif',
+        ]);
+        $otherAdmin = User::create([
+            'warehouse_id' => $otherWarehouse->id,
+            'name' => 'Admin Kalisat',
+            'email' => 'admin-kls@test.id',
+            'role' => 'admin_gudang',
+            'status' => 'aktif',
+        ]);
+
+        // Petugas Lapangan mengajukan petani baru
+        $this->actingAs($officerUser)->post(route('farmers.store'), [
+            'full_name' => 'Pak Karso',
+            'nik' => '3509010101850001',
+            'phone' => '081111222333',
+            'address' => 'Dusun Krajan',
+        ])->assertRedirect();
+
+        $farmer = Farmer::withoutGlobalScopes()->where('full_name', 'Pak Karso')->firstOrFail();
+        $this->assertNull($farmer->user_id);
+        $this->assertSame('menunggu_verifikasi', $farmer->status);
+        $this->assertSame($warehouse->id, $farmer->warehouse_id);
+        $this->assertSame($district->id, $farmer->district_id);
+
+        // Petugas Lapangan mengajukan lahan baru untuk petani tersebut
+        $this->actingAs($officerUser)->post(route('fields.store'), [
+            'farmer_id' => $farmer->id,
+            'season_id' => $season->id,
+            'variety_id' => $variety->id,
+            'name' => 'Lahan Krajan 1',
+            'soil_type' => 'Alluvial',
+            'area_ha' => 1.5,
+            'latitude' => -8.3512,
+            'longitude' => 113.5512,
+            'planting_date' => '2026-05-01',
+        ])->assertRedirect();
+
+        $field = Field::withoutGlobalScopes()->where('name', 'Lahan Krajan 1')->firstOrFail();
+        $this->assertSame('menunggu_verifikasi', $field->status);
+
+        // Lahan berstatus menunggu_verifikasi tidak dapat dipilih untuk panen atau generate jadwal tanam
+        $this->actingAs($warehouseAdmin)->get(route('harvests.create'))
+            ->assertOk()
+            ->assertDontSee('Lahan Krajan 1');
+
+        $this->actingAs($warehouseAdmin)->post(route('harvests.store'), [
+            'field_id' => $field->id,
+            'season_id' => $season->id,
+            'harvest_date' => '2026-07-01',
+            'leaf_stage' => 'kaki',
+            'weight_kg' => 120,
+        ])->assertSessionHasErrors('field_id');
+        $this->assertSame(0, Harvest::withoutGlobalScopes()->count());
+
+        $this->actingAs($warehouseAdmin)->post(route('schedules.generate', $field), [
+            'planting_date' => '2026-05-01',
+        ])->assertSessionHasErrors();
+        $this->assertSame(0, PlantingSchedule::withoutGlobalScopes()->count());
+
+        // Petugas lapangan tidak dapat memverifikasi atau mencatat transaksi gudang
+        $this->actingAs($officerUser)->patch(route('farmers.status', $farmer), ['status' => 'aktif'])->assertForbidden();
+        $this->actingAs($officerUser)->patch(route('fields.verify', $field), ['status' => 'disetujui'])->assertForbidden();
+        $this->actingAs($officerUser)->get(route('harvests.create'))->assertForbidden();
+        $this->actingAs($officerUser)->get(route('inspections.create'))->assertForbidden();
+
+        // Admin gudang lain tidak dapat memverifikasi pengajuan gudang ini
+        $this->actingAs($otherAdmin)->patch(route('farmers.status', $farmer), ['status' => 'aktif'])->assertNotFound();
+        $this->actingAs($otherAdmin)->patch(route('fields.verify', $field), ['status' => 'disetujui'])->assertNotFound();
+
+        // Admin gudang tidak dapat membuka rute pendaftaran pengajuan baru
+        $this->actingAs($warehouseAdmin)->get(route('farmers.create'))->assertForbidden();
+        $this->actingAs($warehouseAdmin)->post(route('farmers.store'), ['full_name' => 'Ilegal'])->assertForbidden();
+        $this->actingAs($warehouseAdmin)->get(route('fields.create'))->assertForbidden();
+        $this->actingAs($warehouseAdmin)->post(route('fields.store'), ['name' => 'Ilegal'])->assertForbidden();
+
+        // Admin gudang menyetujui petani & menolak lalu menyetujui lahan dengan catatan ke status_logs
+        $this->actingAs($warehouseAdmin)->patch(route('farmers.status', $farmer), [
+            'status' => 'aktif',
+            'note' => 'Data petani tervalidasi',
+        ])->assertRedirect(route('farmers.show', $farmer));
+        $this->assertSame('aktif', $farmer->fresh()->status);
+
+        $this->actingAs($warehouseAdmin)->patch(route('fields.verify', $field), [
+            'status' => 'ditolak',
+            'note' => 'Koordinat perlu diperjelas',
+        ])->assertRedirect(route('fields.show', $field));
+        $this->assertSame('ditolak', $field->fresh()->status);
+
+        // Lahan ditolak tetap tidak bisa dibuat setoran panen
+        $this->actingAs($warehouseAdmin)->post(route('harvests.store'), [
+            'field_id' => $field->id,
+            'season_id' => $season->id,
+            'harvest_date' => '2026-07-01',
+            'leaf_stage' => 'kaki',
+            'weight_kg' => 120,
+        ])->assertSessionHasErrors('field_id');
+
+        $this->actingAs($warehouseAdmin)->patch(route('fields.verify', $field), [
+            'status' => 'disetujui',
+            'note' => 'Batas lahan sesuai',
+        ])->assertRedirect(route('fields.show', $field));
+        $this->assertSame('disetujui', $field->fresh()->status);
+
+        $this->assertDatabaseHas('status_logs', [
+            'loggable_type' => Farmer::class,
+            'loggable_id' => $farmer->id,
+            'status' => 'aktif',
+            'note' => 'Data petani tervalidasi',
+            'user_id' => $warehouseAdmin->id,
+        ]);
+        $this->assertDatabaseHas('status_logs', [
+            'loggable_type' => Field::class,
+            'loggable_id' => $field->id,
+            'status' => 'ditolak',
+            'note' => 'Koordinat perlu diperjelas',
+            'user_id' => $warehouseAdmin->id,
+        ]);
+        $this->assertDatabaseHas('status_logs', [
+            'loggable_type' => Field::class,
+            'loggable_id' => $field->id,
+            'status' => 'disetujui',
+            'note' => 'Batas lahan sesuai',
+            'user_id' => $warehouseAdmin->id,
+        ]);
+
+        // Setelah disetujui, lahan dapat dipilih di form panen
+        $this->actingAs($warehouseAdmin)->get(route('harvests.create'))
+            ->assertOk()
+            ->assertSee('Lahan Krajan 1');
+    }
+
+    public function test_admin_operator_receives_403_on_submission_and_daily_transaction_routes(): void
+    {
+        $district = District::create(['name' => 'Mayang']);
+        $warehouse = Warehouse::create([
+            'code' => 'GD-MYG-01',
+            'name' => 'Gudang Mayang',
+            'address' => 'Jl. Raya Mayang',
+            'district_id' => $district->id,
+        ]);
+
+        $operator = User::create([
+            'name' => 'Operator Global',
+            'email' => 'op-global@test.id',
+            'role' => 'admin_operator',
+            'status' => 'aktif',
+        ]);
+
+        $farmer = Farmer::create([
+            'warehouse_id' => $warehouse->id,
+            'district_id' => $district->id,
+            'code' => 'PTN-OP-001',
+            'full_name' => 'Pak Darso',
+            'status' => 'menunggu_verifikasi',
+        ]);
+
+        $field = Field::create([
+            'warehouse_id' => $warehouse->id,
+            'farmer_id' => $farmer->id,
+            'district_id' => $district->id,
+            'name' => 'Lahan Mayang',
+            'status' => 'menunggu_verifikasi',
+        ]);
+
+        $this->actingAs($operator)->get(route('warehouses.index'))->assertOk();
+        $this->actingAs($operator)->get(route('seasons.index'))->assertOk();
+        $this->actingAs($operator)->get(route('districts.index'))->assertOk();
+        $this->actingAs($operator)->get(route('users.index'))->assertOk();
+
+        $this->actingAs($operator)->get(route('farmers.create'))->assertForbidden();
+        $this->actingAs($operator)->post(route('farmers.store'), ['full_name' => 'Test'])->assertForbidden();
+        $this->actingAs($operator)->patch(route('farmers.status', $farmer), ['status' => 'aktif'])->assertForbidden();
+        $this->actingAs($operator)->get(route('fields.create'))->assertForbidden();
+        $this->actingAs($operator)->post(route('fields.store'), ['name' => 'Test'])->assertForbidden();
+        $this->actingAs($operator)->patch(route('fields.verify', $field), ['status' => 'disetujui'])->assertForbidden();
+        $this->actingAs($operator)->post(route('schedules.generate', $field), ['planting_date' => '2026-05-01'])->assertForbidden();
+        $this->actingAs($operator)->get(route('harvests.create'))->assertForbidden();
+        $this->actingAs($operator)->post(route('harvests.store'), [])->assertForbidden();
+        $this->actingAs($operator)->get(route('inspections.create'))->assertForbidden();
+        $this->actingAs($operator)->post(route('inspections.store'), [])->assertForbidden();
+        $this->actingAs($operator)->get(route('varieties.create'))->assertForbidden();
+        $this->actingAs($operator)->post(route('varieties.store'), [])->assertForbidden();
+        $this->actingAs($operator)->post(route('grade-standards.store'), [])->assertForbidden();
+    }
+}

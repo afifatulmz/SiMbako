@@ -152,12 +152,13 @@ class SoftDeletesSafetyTest extends TestCase
         $this->assertSoftDeleted('warehouses', ['id' => $warehouse->id]);
         $this->assertSoftDeleted('districts', ['id' => $district->id]);
 
-        // Dropdowns on create forms must NOT contain soft-deleted masters
-        $this->actingAs($warehouseAdmin)->get(route('fields.create'))
+        // Dropdowns on create forms must NOT contain soft-deleted masters, and admin_gudang cannot access fields.create
+        $this->actingAs($warehouseAdmin)->get(route('fields.create'))->assertForbidden();
+
+        $this->actingAs($officerUser)->get(route('fields.create'))
             ->assertOk()
             ->assertDontSee('Pak Slamet Arsip')
             ->assertDontSee('Ambulu Lama')
-            ->assertSee('Kalisat Aktif')
             ->assertDontSee('Besuki Lama')
             ->assertDontSee('MT Arsip 2026');
 

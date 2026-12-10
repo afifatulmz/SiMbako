@@ -35,7 +35,7 @@
                class="min-w-52 flex-1 rounded-xl border border-stone-300 bg-stone-50/50 px-3.5 py-2 text-sm text-stone-800 focus:border-emerald-600 focus:bg-white focus:outline-none">
         <select name="status" class="rounded-xl border border-stone-300 bg-stone-50/50 px-3 py-2 text-sm text-stone-800 focus:border-emerald-600 focus:bg-white focus:outline-none">
             <option value="">Semua Status</option>
-            @foreach (['menunggu_persetujuan', 'aktif', 'nonaktif', 'ditolak'] as $st)
+            @foreach (['menunggu_verifikasi', 'menunggu_persetujuan', 'aktif', 'nonaktif', 'ditolak'] as $st)
                 <option value="{{ $st }}" @selected(request('status') === $st)>{{ $st }}</option>
             @endforeach
         </select>

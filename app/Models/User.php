@@ -42,12 +42,12 @@ class User extends Authenticatable
 
     public function farmer(): HasOne
     {
-        return $this->hasOne(Farmer::class);
+        return $this->hasOne(Farmer::class)->withTrashed();
     }
 
     public function fieldOfficer(): HasOne
     {
-        return $this->hasOne(FieldOfficer::class);
+        return $this->hasOne(FieldOfficer::class)->withTrashed();
     }
 
     public function creator(): BelongsTo

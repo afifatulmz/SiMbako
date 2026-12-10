@@ -68,7 +68,7 @@ class FieldController extends Controller
 
         try {
             $field = DB::transaction(function () use ($user, $farmer, $validated, $boundary, $photoPath, $generator): Field {
-                $status = $user->isRole('admin_gudang') ? 'disetujui' : 'menunggu_verifikasi';
+                $status = $user->isRole('petugas_lapangan') ? 'menunggu_verifikasi' : 'disetujui';
 
                 $field = Field::create([
                     'warehouse_id' => $farmer->warehouse_id,
