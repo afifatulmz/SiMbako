@@ -32,6 +32,14 @@
 
 ---
 
+## Cuplikan Antarmuka Aplikasi
+
+| Halaman Login & OAuth | Pemetaan Lahan (LeafletJS) |
+| :---: | :---: |
+| ![Halaman Login](Dokum/Login.png) | ![Peta Lahan](Dokum/Peta.png) |
+
+---
+
 ## Arsitektur & Keamanan Sistem
 
 - **Framework & Stack:** Laravel 13 (`^13.17`), PHP `^8.3`, MySQL, Tailwind CSS v4 (`^4.0`), Vite 8.
@@ -73,6 +81,15 @@ app/
 ```
 
 ---
+
+## Prasyarat Perangkat Lunak & Lingkungan Pengembangan
+Sebelum menjalankan langkah instalasi, pastikan perangkat telah terpasang komponen berikut:
+
+- **PHP (`^8.3`):** Wajib mengaktifkan ekstensi standar Laravel serta ekstensi pendukung pemrosesan PDF dan Excel, meliputi `bcmath`, `ctype`, `curl`, `dom`, `fileinfo`, `gd`, `mbstring`, `openssl`, `pdo_mysql`, `tokenizer`, `xml`, dan `zip`.
+- **Composer (`2.8.12`):** Digunakan untuk menginstal dan mengelola paket dependensi *backend* Laravel 13.
+- **Node.js (`v24.21.0` atau `22.x` LTS) & NPM:** Digunakan untuk kompilasi aset *frontend* (Tailwind CSS v4 dan Vite 8).
+- **Basis Data:** MySQL `8.0+` atau MariaDB `10.6+` (atau SQLite `3.35+` untuk pengujian cepat).
+- **Lingkungan Server Lokal & Git:** Laragon (direkomendasikan di Windows), XAMPP, atau *built-in server* Artisan (`php artisan serve`), serta Git untuk mengunduh repositori.
 
 ## Panduan Instalasi Lokal
 
