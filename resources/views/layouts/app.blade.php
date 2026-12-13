@@ -272,6 +272,12 @@
                 </div>
             @endif
 
+            @if (! request()->routeIs('dashboard'))
+                <div class="mb-5">
+                    <x-quick-shortcuts />
+                </div>
+            @endif
+
             @yield('content')
         </main>
     </div>

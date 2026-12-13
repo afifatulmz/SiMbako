@@ -88,7 +88,12 @@ class RoleAccessAndSubmissionWorkflowTest extends TestCase
             ->assertDontSee('Master Gudang');
 
         foreach ([route('farmers.create'), route('fields.create'), route('schedules.index')] as $url) {
-            $this->actingAs($officerUser)->get($url)->assertOk();
+            $this->actingAs($officerUser)->get($url)
+                ->assertOk()
+                ->assertSee('data-dashboard-shortcuts', false)
+                ->assertSee('+ Daftarkan Petani Mitra')
+                ->assertSee('+ Daftarkan Plot Lahan')
+                ->assertSee('Catat Realisasi Jadwal');
         }
         $this->actingAs($officerUser)->get(route('dashboard'))
             ->assertOk()
@@ -96,7 +101,7 @@ class RoleAccessAndSubmissionWorkflowTest extends TestCase
             ->assertSee('+ Daftarkan Plot Lahan')
             ->assertSee('Catat Realisasi Jadwal');
 
-        // Admin Gudang: 4 shortcut persisten & seluruh target route merespons 200 OK
+        // Admin Gudang: 4 shortcut persisten & seluruh target route merespons 200 OK dengan shortcut tetap tampil
         $this->actingAs($warehouseAdmin)->get(route('dashboard'))
             ->assertOk()
             ->assertSee('+ Setoran Panen')
@@ -113,7 +118,13 @@ class RoleAccessAndSubmissionWorkflowTest extends TestCase
             route('fields.index', ['status' => 'menunggu_verifikasi']),
             route('schedules.index'),
         ] as $url) {
-            $this->actingAs($warehouseAdmin)->get($url)->assertOk();
+            $this->actingAs($warehouseAdmin)->get($url)
+                ->assertOk()
+                ->assertSee('data-dashboard-shortcuts', false)
+                ->assertSee('+ Setoran Panen')
+                ->assertSee('Input Grading Mutu')
+                ->assertSee('Verifikasi Petani &amp; Lahan', false)
+                ->assertSee('Jadwal Tanam');
         }
         $this->actingAs($warehouseAdmin)->get(route('dashboard'))
             ->assertOk()
@@ -121,7 +132,7 @@ class RoleAccessAndSubmissionWorkflowTest extends TestCase
             ->assertSee('Input Grading Mutu')
             ->assertSee('Verifikasi Petani &amp; Lahan', false);
 
-        // Admin Operator: 4 shortcut master & seluruh target route merespons 200 OK
+        // Admin Operator: 4 shortcut master & seluruh target route merespons 200 OK dengan shortcut tetap tampil
         $this->actingAs($operator)->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Master Gudang')
@@ -140,7 +151,13 @@ class RoleAccessAndSubmissionWorkflowTest extends TestCase
             route('seasons.index'),
             route('users.index'),
         ] as $url) {
-            $this->actingAs($operator)->get($url)->assertOk();
+            $this->actingAs($operator)->get($url)
+                ->assertOk()
+                ->assertSee('data-dashboard-shortcuts', false)
+                ->assertSee('Master Gudang')
+                ->assertSee('Master Kecamatan')
+                ->assertSee('Musim Tanam')
+                ->assertSee('Manajemen Akun Admin Gudang');
         }
         $this->actingAs($operator)->get(route('dashboard'))
             ->assertOk()
@@ -149,7 +166,7 @@ class RoleAccessAndSubmissionWorkflowTest extends TestCase
             ->assertSee('Musim Tanam')
             ->assertSee('Manajemen Akun Admin Gudang');
 
-        // Petani Mitra: 3 shortcut portal petani & seluruh target route merespons 200 OK
+        // Petani Mitra: 3 shortcut portal petani & seluruh target route merespons 200 OK dengan shortcut tetap tampil
         $this->actingAs($farmerUser)->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Lahan Saya')
@@ -159,7 +176,12 @@ class RoleAccessAndSubmissionWorkflowTest extends TestCase
             ->assertDontSee('Master Gudang');
 
         foreach ([route('fields.index'), route('schedules.index'), route('harvests.index')] as $url) {
-            $this->actingAs($farmerUser)->get($url)->assertOk();
+            $this->actingAs($farmerUser)->get($url)
+                ->assertOk()
+                ->assertSee('data-dashboard-shortcuts', false)
+                ->assertSee('Lahan Saya')
+                ->assertSee('Jadwal Tanam')
+                ->assertSee('Riwayat Panen &amp; Nota PDF', false);
         }
         $this->actingAs($farmerUser)->get(route('dashboard'))
             ->assertOk()

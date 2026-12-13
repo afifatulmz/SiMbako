@@ -4,7 +4,6 @@
 
 @section('content')
 <div class="space-y-6">
-    <x-operator-master-tabs />
     <div>
         <h1 class="text-2xl font-bold text-neutral-900">Master Kecamatan Jember</h1>
         <p class="text-sm text-neutral-500">Kelola wilayah kecamatan sentra kemitraan tembakau.</p>

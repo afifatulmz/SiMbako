@@ -20,58 +20,16 @@
                 <p class="mt-0.5 text-xs text-stone-500">{{ now()->translatedFormat('F Y') }}</p>
             </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2" data-dashboard-shortcuts>
-            @php
-                $authUser = auth()->user();
-                $pendingFarmersCount = (int) ($stats['pendingFarmers'] ?? 0);
-                $pendingFieldsCount = (int) ($stats['pendingFields'] ?? 0);
-                $pendingSubmissions = $pendingFarmersCount + $pendingFieldsCount;
-                $verifyRoute = ($pendingFieldsCount === 0 && $pendingFarmersCount > 0)
-                    ? route('farmers.index', ['status' => 'menunggu_verifikasi'])
-                    : route('fields.index', ['status' => 'menunggu_verifikasi']);
-
-                $primaryBtn = 'bg-emerald-800 text-white shadow-xs hover:bg-emerald-700';
-                $accentBtn = 'bg-amber-600 text-white shadow-xs hover:bg-amber-700';
-                $outlineBtn = 'border border-emerald-800/30 bg-white text-emerald-900 shadow-2xs hover:bg-emerald-50';
-                $neutralBtn = 'border border-stone-300 bg-white text-stone-800 shadow-2xs hover:bg-stone-50';
-
-                $shortcuts = match ($authUser?->role) {
-                    'admin_operator' => [
-                        ['Master Gudang', route('warehouses.index'), $primaryBtn, null],
-                        ['Master Kecamatan', route('districts.index'), $outlineBtn, null],
-                        ['Musim Tanam', route('seasons.index'), $neutralBtn, null],
-                        ['Manajemen Akun Admin Gudang', route('users.index'), $accentBtn, null],
-                    ],
-                    'admin_gudang' => [
-                        ['+ Setoran Panen', route('harvests.create'), $accentBtn, null],
-                        ['Input Grading Mutu', route('inspections.create'), $primaryBtn, null],
-                        ['Verifikasi Petani & Lahan', $verifyRoute, $outlineBtn, $pendingSubmissions > 0 ? $pendingSubmissions : null],
-                        ['Jadwal Tanam', route('schedules.index'), $neutralBtn, null],
-                    ],
-                    'petugas_lapangan' => [
-                        ['+ Daftarkan Petani Mitra', route('farmers.create'), $primaryBtn, null],
-                        ['+ Daftarkan Plot Lahan', route('fields.create'), $outlineBtn, null],
-                        ['Catat Realisasi Jadwal', route('schedules.index'), $accentBtn, null],
-                    ],
-                    'petani' => [
-                        ['Lahan Saya', route('fields.index'), $primaryBtn, null],
-                        ['Jadwal Tanam', route('schedules.index'), $outlineBtn, null],
-                        ['Riwayat Panen & Nota PDF', route('harvests.index'), $accentBtn, null],
-                    ],
-                    default => [],
-                };
-            @endphp
-
-            @foreach ($shortcuts as [$label, $href, $btnClass, $badgeCount])
-                <a href="{{ $href }}"
-                   class="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition hover:-translate-y-0.5 {{ $btnClass }}">
-                    <span>{{ $label }}</span>
-                    @if ($badgeCount !== null)
-                        <span class="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-stone-900 tabular-nums">{{ $badgeCount }}</span>
-                    @endif
-                </a>
-            @endforeach
-        </div>
+        @php
+            $authUser = auth()->user();
+            $pendingFarmersCount = (int) ($stats['pendingFarmers'] ?? 0);
+            $pendingFieldsCount = (int) ($stats['pendingFields'] ?? 0);
+            $pendingSubmissions = $pendingFarmersCount + $pendingFieldsCount;
+            $verifyRoute = ($pendingFieldsCount === 0 && $pendingFarmersCount > 0)
+                ? route('farmers.index', ['status' => 'menunggu_verifikasi'])
+                : route('fields.index', ['status' => 'menunggu_verifikasi']);
+        @endphp
+        <x-quick-shortcuts :inline="true" :pending-submissions="$pendingSubmissions" :verify-route="$verifyRoute" />
     </div>
 
     {{-- Kartu Statistik Utama --}}
