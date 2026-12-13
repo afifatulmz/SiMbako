@@ -67,10 +67,11 @@ class UserManagementRestrictionsTest extends TestCase
             'status' => 'menunggu_persetujuan',
         ]);
 
+        // Halaman Admin Operator hanya menampilkan admin_gudang, tidak menampilkan pendaftar petani mandiri, petugas, maupun petani
         $this->actingAs($operator)->get(route('users.index'))
             ->assertOk()
             ->assertSee('Admin Gudang A')
-            ->assertSee('Pendaftar Baru Google')
+            ->assertDontSee('Pendaftar Baru Google')
             ->assertDontSee('Petugas Aktif A')
             ->assertDontSee('Petani Aktif A')
             ->assertDontSee('<option value="petugas_lapangan">Petugas Lapangan</option>', false)
@@ -102,13 +103,13 @@ class UserManagementRestrictionsTest extends TestCase
             'status' => 'aktif',
         ]);
 
+        // Admin Operator tidak memiliki aksi untuk memverifikasi pendaftar petani mandiri
         $this->actingAs($operator)->post(route('users.approve', $pendingUser), [
             'action' => 'approve',
             'role' => 'admin_gudang',
             'warehouse_id' => $warehouse->id,
-        ])->assertRedirect(route('users.index'));
-        $this->assertSame('aktif', $pendingUser->fresh()->status);
-        $this->assertSame('admin_gudang', $pendingUser->fresh()->role);
+        ])->assertForbidden();
+        $this->assertSame('menunggu_persetujuan', $pendingUser->fresh()->status);
 
         $this->actingAs($operator)->post(route('users.approve', $activeOfficer), [
             'action' => 'deactivate',

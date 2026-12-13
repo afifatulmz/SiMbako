@@ -27,10 +27,7 @@ class UserController extends Controller
             ->orderBy('name');
 
         if ($actor->isRole('admin_operator')) {
-            $usersQuery->where(function ($query): void {
-                $query->where('role', 'admin_gudang')
-                    ->orWhere('status', 'menunggu_persetujuan');
-            });
+            $usersQuery->where('role', 'admin_gudang');
         } elseif ($actor->isRole('admin_gudang')) {
             $usersQuery->where('warehouse_id', $actor->warehouse_id)
                 ->where('role', 'petugas_lapangan');
@@ -171,11 +168,9 @@ class UserController extends Controller
             abort(403, 'Anda tidak berwenang mengelola pengguna untuk gudang lain.');
         }
 
-        $allowedRoles = match (true) {
-            $actor->isRole('admin_operator') && $user->status === 'menunggu_persetujuan' => ['admin_gudang', 'petugas_lapangan', 'petani'],
-            $actor->isRole('admin_operator') => ['admin_gudang'],
-            default => ['petugas_lapangan'],
-        };
+        $allowedRoles = $actor->isRole('admin_operator')
+            ? ['admin_gudang']
+            : ['petugas_lapangan'];
 
         $validated = $request->validate([
             'action' => ['required', Rule::in(['approve', 'reject', 'deactivate'])],

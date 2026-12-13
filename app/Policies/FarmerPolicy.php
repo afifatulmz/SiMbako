@@ -65,7 +65,9 @@ class FarmerPolicy
 
     public function approve(User $user, Farmer $farmer): bool
     {
-        return $user->isRole('admin_gudang') && $farmer->warehouse_id === $user->warehouse_id;
+        return $user->isRole('admin_gudang')
+            && $user->warehouse_id !== null
+            && $farmer->warehouse_id === $user->warehouse_id;
     }
 
     public function delete(User $user, Farmer $farmer): bool

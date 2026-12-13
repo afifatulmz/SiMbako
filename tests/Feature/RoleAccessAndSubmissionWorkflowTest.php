@@ -60,35 +60,112 @@ class RoleAccessAndSubmissionWorkflowTest extends TestCase
             'phone' => '081234567890',
         ]);
 
+        $farmerUser = User::create([
+            'warehouse_id' => $warehouse->id,
+            'name' => 'Petani RBAC',
+            'email' => 'ptn-rbac@test.id',
+            'role' => 'petani',
+            'status' => 'aktif',
+        ]);
+        Farmer::create([
+            'warehouse_id' => $warehouse->id,
+            'user_id' => $farmerUser->id,
+            'district_id' => $district->id,
+            'code' => 'PTN-RBAC-01',
+            'full_name' => 'Petani RBAC',
+            'status' => 'aktif',
+        ]);
+
+        // Petugas Lapangan: shortcut lengkap & tetap persisten setelah dikunjungi ulang
         $this->actingAs($officerUser)->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('+ Daftarkan Petani')
-            ->assertSee('+ Ajukan Lahan Baru')
-            ->assertSee('Update Jadwal Tanam')
-            ->assertDontSee('Verifikasi Pengajuan')
+            ->assertSee('+ Daftarkan Petani Mitra')
+            ->assertSee('+ Daftarkan Plot Lahan')
+            ->assertSee('Catat Realisasi Jadwal')
+            ->assertDontSee('Verifikasi Petani &amp; Lahan', false)
             ->assertDontSee('+ Setoran Panen')
-            ->assertDontSee('+ Grading Mutu')
+            ->assertDontSee('Input Grading Mutu')
             ->assertDontSee('Master Gudang');
 
+        foreach ([route('farmers.create'), route('fields.create'), route('schedules.index')] as $url) {
+            $this->actingAs($officerUser)->get($url)->assertOk();
+        }
+        $this->actingAs($officerUser)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('+ Daftarkan Petani Mitra')
+            ->assertSee('+ Daftarkan Plot Lahan')
+            ->assertSee('Catat Realisasi Jadwal');
+
+        // Admin Gudang: 4 shortcut persisten & seluruh target route merespons 200 OK
         $this->actingAs($warehouseAdmin)->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Verifikasi Pengajuan')
             ->assertSee('+ Setoran Panen')
-            ->assertSee('+ Grading Mutu')
-            ->assertDontSee('+ Daftarkan Petani')
-            ->assertDontSee('+ Ajukan Lahan Baru')
+            ->assertSee('Input Grading Mutu')
+            ->assertSee('Verifikasi Petani &amp; Lahan', false)
+            ->assertSee('Jadwal Tanam')
+            ->assertDontSee('+ Daftarkan Petani Mitra')
+            ->assertDontSee('+ Daftarkan Plot Lahan')
             ->assertDontSee('Master Gudang');
 
+        foreach ([
+            route('harvests.create'),
+            route('inspections.create'),
+            route('fields.index', ['status' => 'menunggu_verifikasi']),
+            route('schedules.index'),
+        ] as $url) {
+            $this->actingAs($warehouseAdmin)->get($url)->assertOk();
+        }
+        $this->actingAs($warehouseAdmin)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('+ Setoran Panen')
+            ->assertSee('Input Grading Mutu')
+            ->assertSee('Verifikasi Petani &amp; Lahan', false);
+
+        // Admin Operator: 4 shortcut master & seluruh target route merespons 200 OK
         $this->actingAs($operator)->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Master Gudang')
+            ->assertSee('Master Kecamatan')
             ->assertSee('Musim Tanam')
             ->assertSee('Manajemen Akun Admin Gudang')
-            ->assertDontSee('+ Daftarkan Petani')
-            ->assertDontSee('+ Ajukan Lahan Baru')
+            ->assertDontSee('+ Daftarkan Petani Mitra')
+            ->assertDontSee('+ Daftarkan Plot Lahan')
             ->assertDontSee('+ Setoran Panen')
-            ->assertDontSee('+ Grading Mutu')
-            ->assertDontSee('Verifikasi Pengajuan');
+            ->assertDontSee('Input Grading Mutu')
+            ->assertDontSee('Verifikasi Petani &amp; Lahan', false);
+
+        foreach ([
+            route('warehouses.index'),
+            route('districts.index'),
+            route('seasons.index'),
+            route('users.index'),
+        ] as $url) {
+            $this->actingAs($operator)->get($url)->assertOk();
+        }
+        $this->actingAs($operator)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Master Gudang')
+            ->assertSee('Master Kecamatan')
+            ->assertSee('Musim Tanam')
+            ->assertSee('Manajemen Akun Admin Gudang');
+
+        // Petani Mitra: 3 shortcut portal petani & seluruh target route merespons 200 OK
+        $this->actingAs($farmerUser)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Lahan Saya')
+            ->assertSee('Jadwal Tanam')
+            ->assertSee('Riwayat Panen &amp; Nota PDF', false)
+            ->assertDontSee('+ Setoran Panen')
+            ->assertDontSee('Master Gudang');
+
+        foreach ([route('fields.index'), route('schedules.index'), route('harvests.index')] as $url) {
+            $this->actingAs($farmerUser)->get($url)->assertOk();
+        }
+        $this->actingAs($farmerUser)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Lahan Saya')
+            ->assertSee('Jadwal Tanam')
+            ->assertSee('Riwayat Panen &amp; Nota PDF', false);
     }
 
     public function test_field_officer_submits_farmer_and_field_as_pending_and_warehouse_admin_verifies(): void
@@ -208,7 +285,7 @@ class RoleAccessAndSubmissionWorkflowTest extends TestCase
         $this->actingAs($officerUser)->get(route('inspections.create'))->assertForbidden();
 
         // Admin gudang lain tidak dapat memverifikasi pengajuan gudang ini
-        $this->actingAs($otherAdmin)->patch(route('farmers.status', $farmer), ['status' => 'aktif'])->assertNotFound();
+        $this->actingAs($otherAdmin)->patch(route('farmers.status', $farmer), ['status' => 'aktif'])->assertForbidden();
         $this->actingAs($otherAdmin)->patch(route('fields.verify', $field), ['status' => 'disetujui'])->assertNotFound();
 
         // Admin gudang tidak dapat membuka rute pendaftaran pengajuan baru

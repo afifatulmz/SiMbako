@@ -14,7 +14,7 @@ class UserPolicy
     public function view(User $user, User $target): bool
     {
         if ($user->isRole('admin_operator')) {
-            return $target->role === 'admin_gudang' || $target->status === 'menunggu_persetujuan';
+            return $target->role === 'admin_gudang';
         }
 
         if ($user->isRole('admin_gudang')) {
@@ -37,7 +37,7 @@ class UserPolicy
         }
 
         if ($user->isRole('admin_operator')) {
-            return $target->role === 'admin_gudang' || $target->status === 'menunggu_persetujuan';
+            return $target->role === 'admin_gudang';
         }
 
         if ($user->isRole('admin_gudang')) {

@@ -22,6 +22,7 @@ class FarmerController extends Controller
         $farmers = Farmer::with(['district', 'user', 'warehouse'])
             ->withCount('fields')
             ->forUser($user)
+            ->when($user->isRole('admin_gudang'), fn ($query) => $query->where('warehouse_id', $user->warehouse_id))
             ->when($request->filled('search'), function ($query) use ($request): void {
                 $search = $request->string('search')->toString();
                 $query->where(function ($q) use ($search): void {
@@ -31,6 +32,7 @@ class FarmerController extends Controller
                 });
             })
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')->toString()))
+            ->orderByRaw("CASE WHEN status IN ('menunggu_verifikasi', 'menunggu_persetujuan') THEN 0 ELSE 1 END")
             ->latest()
             ->paginate(15)
             ->withQueryString();
@@ -154,34 +156,50 @@ class FarmerController extends Controller
         return redirect()->route('farmers.show', $farmer)->with('status', 'Data petani mitra berhasil diperbarui.');
     }
 
-    public function updateStatus(Request $request, Farmer $farmer): RedirectResponse
+    public function updateStatus(Request $request, int $farmer): RedirectResponse
     {
-        $this->authorize('approve', $farmer);
+        $farmerModel = Farmer::withoutGlobalScopes()->findOrFail($farmer);
+
+        $this->authorize('approve', $farmerModel);
 
         $validated = $request->validate([
             'status' => ['required', Rule::in(['aktif', 'ditolak', 'nonaktif'])],
             'note' => ['nullable', 'string', 'max:500'],
         ]);
 
+        if (
+            $validated['status'] !== 'nonaktif'
+            && ! in_array($farmerModel->status, ['menunggu_verifikasi', 'menunggu_persetujuan'], true)
+        ) {
+            return back()->withErrors([
+                'status' => 'Pengajuan petani ini sudah terverifikasi atau diproses sebelumnya.',
+            ]);
+        }
+
         if ($validated['status'] === 'ditolak' && empty(trim((string) ($validated['note'] ?? '')))) {
             return back()->withErrors(['note' => 'Alasan penolakan wajib diisi.']);
         }
 
-        DB::transaction(function () use ($request, $farmer, $validated): void {
-            $farmer->update(['status' => $validated['status']]);
+        DB::transaction(function () use ($request, $farmerModel, $validated): void {
+            $farmerModel->update(['status' => $validated['status']]);
 
-            if ($farmer->user) {
-                $farmer->user->update(['status' => $validated['status']]);
+            if ($farmerModel->user) {
+                $farmerModel->user->update([
+                    'warehouse_id' => $farmerModel->warehouse_id,
+                    'status' => $validated['status'],
+                    'approved_by' => $request->user()->id,
+                    'rejection_reason' => $validated['status'] === 'ditolak' ? ($validated['note'] ?? null) : null,
+                ]);
             }
 
-            StatusLog::log($farmer, $validated['status'], $validated['note'] ?? null, $request->user()->id);
+            StatusLog::log($farmerModel, $validated['status'], $validated['note'] ?? null, $request->user()->id);
         });
 
         if ($request->input('redirect_to') === 'index') {
             return redirect()->route('farmers.index')->with('status', 'Status petani berhasil diperbarui.');
         }
 
-        return redirect()->route('farmers.show', $farmer)->with('status', 'Status petani berhasil diperbarui.');
+        return redirect()->route('farmers.show', $farmerModel)->with('status', 'Status petani berhasil diperbarui.');
     }
 
     public function destroy(Farmer $farmer): RedirectResponse

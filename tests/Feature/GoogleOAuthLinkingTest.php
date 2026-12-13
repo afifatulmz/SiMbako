@@ -85,7 +85,7 @@ class GoogleOAuthLinkingTest extends TestCase
         $this->assertSame($user->id, $farmer->user_id);
     }
 
-    public function test_unregistered_google_user_gets_pending_status_and_is_blocked_from_operational_routes(): void
+    public function test_unregistered_google_user_must_complete_profile_and_is_blocked_from_operational_routes(): void
     {
         config([
             'services.google.client_id' => '123456789-testclient.apps.googleusercontent.com',
@@ -105,13 +105,139 @@ class GoogleOAuthLinkingTest extends TestCase
         Socialite::shouldReceive('driver')->with('google')->once()->andReturn($provider);
 
         $response = $this->get(route('auth.google.callback'));
-        $response->assertRedirect(route('pending-approval'));
+        $response->assertRedirect(route('farmer.complete-profile'));
 
         $user = User::where('email', 'orang.baru@gmail.com')->firstOrFail();
         $this->assertSame('menunggu_persetujuan', $user->status);
+        $this->assertNull($user->warehouse_id);
 
-        $this->actingAs($user)->get(route('dashboard'))->assertRedirect(route('pending-approval'));
-        $this->actingAs($user)->get(route('farmers.index'))->assertRedirect(route('pending-approval'));
+        $this->actingAs($user)->get(route('dashboard'))->assertRedirect(route('farmer.complete-profile'));
+        $this->actingAs($user)->get(route('farmers.index'))->assertRedirect(route('farmer.complete-profile'));
+        $this->actingAs($user)->get(route('pending-approval'))->assertRedirect(route('farmer.complete-profile'));
+    }
+
+    public function test_self_registered_google_farmer_selects_warehouse_and_is_verified_only_by_matching_warehouse_admin(): void
+    {
+        config([
+            'services.google.client_id' => '123456789-testclient.apps.googleusercontent.com',
+            'services.google.client_secret' => 'GOCSPX-testsecret123456',
+        ]);
+
+        $district = District::create(['name' => 'Wuluhan']);
+        $warehouseA = Warehouse::create(['code' => 'GDG-WUL', 'name' => 'Gudang Wuluhan', 'district_id' => $district->id]);
+        $warehouseB = Warehouse::create(['code' => 'GDG-KLS', 'name' => 'Gudang Kalisat', 'district_id' => $district->id]);
+
+        $operator = User::create([
+            'name' => 'Admin Operator',
+            'email' => 'op-oauth@simbako.id',
+            'role' => 'admin_operator',
+            'status' => 'aktif',
+        ]);
+        $adminA = User::create([
+            'warehouse_id' => $warehouseA->id,
+            'name' => 'Admin Gudang Wuluhan',
+            'email' => 'ag-wul@simbako.id',
+            'role' => 'admin_gudang',
+            'status' => 'aktif',
+        ]);
+        $adminB = User::create([
+            'warehouse_id' => $warehouseB->id,
+            'name' => 'Admin Gudang Kalisat',
+            'email' => 'ag-kls@simbako.id',
+            'role' => 'admin_gudang',
+            'status' => 'aktif',
+        ]);
+
+        $socialiteUser = Mockery::mock(SocialiteUser::class);
+        $socialiteUser->shouldReceive('getId')->andReturn('google-uid-mandiri');
+        $socialiteUser->shouldReceive('getEmail')->andReturn('mandiri.petani@gmail.com');
+        $socialiteUser->shouldReceive('getName')->andReturn('Rudi Hartono');
+        $socialiteUser->shouldReceive('getRaw')->andReturn(['email_verified' => true]);
+
+        $provider = Mockery::mock();
+        $provider->shouldReceive('enablePKCE')->once()->andReturnSelf();
+        $provider->shouldReceive('user')->once()->andReturn($socialiteUser);
+
+        Socialite::shouldReceive('driver')->with('google')->once()->andReturn($provider);
+
+        $this->get(route('auth.google.callback'))
+            ->assertRedirect(route('farmer.complete-profile'));
+
+        $farmerUser = User::where('email', 'mandiri.petani@gmail.com')->firstOrFail();
+
+        $this->actingAs($farmerUser)->get(route('farmer.complete-profile'))
+            ->assertOk()
+            ->assertSee('Lengkapi Profil')
+            ->assertSee('Gudang Wuluhan');
+
+        $this->actingAs($farmerUser)->post(route('farmer.complete-profile.store'), [
+            'full_name' => 'Rudi Hartono',
+            'warehouse_id' => $warehouseA->id,
+            'district_id' => $district->id,
+            'nik' => '3509010101900007',
+            'phone' => '081234567899',
+            'address' => 'Dusun Krajan, Wuluhan',
+        ])->assertRedirect(route('pending-approval'));
+
+        $farmerUser->refresh();
+        $farmer = Farmer::withoutGlobalScopes()->where('user_id', $farmerUser->id)->firstOrFail();
+        $this->assertSame($warehouseA->id, $farmerUser->warehouse_id);
+        $this->assertSame('menunggu_persetujuan', $farmerUser->status);
+        $this->assertSame($warehouseA->id, $farmer->warehouse_id);
+        $this->assertSame('menunggu_verifikasi', $farmer->status);
+
+        // Terblokir dari dashboard dan tidak dapat isi ulang form profil
+        $this->actingAs($farmerUser)->get(route('dashboard'))->assertRedirect(route('pending-approval'));
+        $this->actingAs($farmerUser)->get(route('farmer.complete-profile'))->assertRedirect(route('pending-approval'));
+        $this->actingAs($farmerUser)->get(route('pending-approval'))
+            ->assertOk()
+            ->assertSee('Admin Gudang (Gudang Wuluhan)');
+
+        // Admin Operator tidak melihat antrean petani mandiri dan mendapat 403 saat mencoba verifikasi
+        $this->actingAs($operator)->get(route('users.index'))
+            ->assertOk()
+            ->assertDontSee('Rudi Hartono')
+            ->assertDontSee('mandiri.petani@gmail.com');
+        $this->actingAs($operator)->post(route('users.approve', $farmerUser), [
+            'action' => 'approve',
+            'warehouse_id' => $warehouseA->id,
+        ])->assertForbidden();
+        $this->actingAs($operator)->patch(route('farmers.status', $farmer), [
+            'status' => 'aktif',
+        ])->assertForbidden();
+
+        // Admin Gudang B (gudang berbeda) tidak melihat dan mendapat 403
+        $this->actingAs($adminB)->get(route('farmers.index'))
+            ->assertOk()
+            ->assertDontSee('Rudi Hartono');
+        $this->actingAs($adminB)->patch(route('farmers.status', $farmer), [
+            'status' => 'aktif',
+        ])->assertForbidden();
+
+        // Admin Gudang A (gudang tujuan) melihat antrean dan menyetujui
+        $this->actingAs($adminA)->get(route('farmers.index'))
+            ->assertOk()
+            ->assertSee('Rudi Hartono')
+            ->assertSee('Setujui');
+
+        $this->actingAs($adminA)->patch(route('farmers.status', $farmer), [
+            'status' => 'aktif',
+            'note' => 'Terverifikasi oleh Gudang Wuluhan',
+        ])->assertRedirect(route('farmers.show', $farmer));
+
+        $farmerUser->refresh();
+        $farmer->refresh();
+        $this->assertSame('aktif', $farmerUser->status);
+        $this->assertSame('aktif', $farmer->status);
+        $this->assertSame($adminA->id, $farmerUser->approved_by);
+
+        // Cegah double-approval jika status sudah aktif
+        $this->actingAs($adminA)->patch(route('farmers.status', $farmer), [
+            'status' => 'aktif',
+        ])->assertSessionHasErrors('status');
+
+        // Setelah diverifikasi Admin Gudang, petani dapat masuk ke Portal Petani
+        $this->actingAs($farmerUser)->get(route('dashboard'))->assertOk();
     }
 
     public function test_local_testing_panel_and_quick_login_work_only_in_local_environment(): void

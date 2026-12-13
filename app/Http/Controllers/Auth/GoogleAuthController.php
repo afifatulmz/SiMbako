@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\District;
 use App\Models\Farmer;
+use App\Models\StatusLog;
 use App\Models\User;
+use App\Models\Warehouse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
@@ -19,9 +23,7 @@ class GoogleAuthController extends Controller
     public function showLogin(): View|RedirectResponse
     {
         if (Auth::check()) {
-            return Auth::user()->isActive()
-                ? redirect()->route('dashboard')
-                : redirect()->route('pending-approval');
+            return $this->redirectAfterLogin(Auth::user());
         }
 
         $demoUsers = collect();
@@ -138,6 +140,7 @@ class GoogleAuthController extends Controller
             $farmer = Farmer::withoutGlobalScopes()
                 ->where('email', $email)
                 ->whereNull('user_id')
+                ->whereNotNull('warehouse_id')
                 ->first();
 
             if ($farmer) {
@@ -187,11 +190,7 @@ class GoogleAuthController extends Controller
         Auth::login($user, true);
         $request->session()->regenerate();
 
-        if (! $user->isActive() || ($user->role !== 'admin_operator' && ! $user->warehouse_id)) {
-            return redirect()->route('pending-approval');
-        }
-
-        return redirect()->intended(route('dashboard'));
+        return $this->redirectAfterLogin($user);
     }
 
     public function loginWithPassword(Request $request): RedirectResponse
@@ -210,11 +209,7 @@ class GoogleAuthController extends Controller
         $request->session()->regenerate();
         Auth::user()?->update(['last_login_at' => now()]);
 
-        if (! Auth::user()?->isActive() || (Auth::user()?->role !== 'admin_operator' && ! Auth::user()?->warehouse_id)) {
-            return redirect()->route('pending-approval');
-        }
-
-        return redirect()->intended(route('dashboard'));
+        return $this->redirectAfterLogin(Auth::user());
     }
 
     public function quickDemoLogin(Request $request): RedirectResponse
@@ -233,13 +228,107 @@ class GoogleAuthController extends Controller
         return redirect()->route('dashboard');
     }
 
+    public function showCompleteProfile(Request $request): View|RedirectResponse
+    {
+        $user = $request->user();
+
+        if (! $user->isRole('petani')) {
+            return $this->redirectAfterLogin($user);
+        }
+
+        if ($user->warehouse_id && $user->farmer()->withoutGlobalScopes()->exists()) {
+            return $this->redirectAfterLogin($user);
+        }
+
+        $warehouses = Warehouse::with('district')->orderBy('name')->get();
+        $districts = District::orderBy('name')->get();
+
+        return view('auth.complete-profile', compact('user', 'warehouses', 'districts'));
+    }
+
+    public function storeCompleteProfile(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        if (! $user->isRole('petani')) {
+            abort(403, 'Halaman ini khusus untuk pendaftaran petani mitra.');
+        }
+
+        if ($user->warehouse_id && $user->farmer()->withoutGlobalScopes()->exists()) {
+            return $this->redirectAfterLogin($user);
+        }
+
+        $validated = $request->validate([
+            'full_name' => ['required', 'string', 'max:255'],
+            'warehouse_id' => ['required', Rule::exists('warehouses', 'id')->whereNull('deleted_at')],
+            'district_id' => ['required', Rule::exists('districts', 'id')->whereNull('deleted_at')],
+            'nik' => ['required', 'digits:16'],
+            'phone' => ['required', 'string', 'max:30'],
+            'address' => ['required', 'string', 'max:500'],
+        ]);
+
+        DB::transaction(function () use ($user, $validated): void {
+            $warehouseId = (int) $validated['warehouse_id'];
+
+            $user->update([
+                'warehouse_id' => $warehouseId,
+                'name' => $validated['full_name'],
+                'phone' => $validated['phone'],
+                'address' => $validated['address'],
+                'status' => 'menunggu_persetujuan',
+                'rejection_reason' => null,
+            ]);
+
+            $farmer = Farmer::withoutGlobalScopes()
+                ->where('user_id', $user->id)
+                ->orWhere('email', $user->email)
+                ->first();
+
+            if ($farmer) {
+                $farmer->update([
+                    'warehouse_id' => $warehouseId,
+                    'user_id' => $user->id,
+                    'district_id' => (int) $validated['district_id'],
+                    'nik' => $validated['nik'],
+                    'full_name' => $validated['full_name'],
+                    'phone' => $validated['phone'],
+                    'address' => $validated['address'],
+                    'status' => 'menunggu_verifikasi',
+                ]);
+            } else {
+                $farmer = Farmer::create([
+                    'warehouse_id' => $warehouseId,
+                    'user_id' => $user->id,
+                    'district_id' => (int) $validated['district_id'],
+                    'code' => Farmer::generateCode(),
+                    'nik' => $validated['nik'],
+                    'full_name' => $validated['full_name'],
+                    'email' => $user->email,
+                    'phone' => $validated['phone'],
+                    'address' => $validated['address'],
+                    'status' => 'menunggu_verifikasi',
+                ]);
+            }
+
+            StatusLog::log($farmer, 'menunggu_verifikasi', 'Pendaftaran mandiri petani via Google OAuth', $user->id);
+        });
+
+        return redirect()->route('pending-approval')->with('status', 'Profil dan pilihan gudang mitra berhasil disimpan. Pendaftaran Anda kini menunggu verifikasi Admin Gudang.');
+    }
+
     public function pendingApproval(Request $request): View|RedirectResponse
     {
         $user = $request->user();
 
+        if ($user && $user->isRole('petani') && ! $user->warehouse_id && $user->status === 'menunggu_persetujuan') {
+            return redirect()->route('farmer.complete-profile');
+        }
+
         if ($user && $user->isActive() && ($user->role === 'admin_operator' || $user->warehouse_id)) {
             return redirect()->route('dashboard');
         }
+
+        $user?->load(['warehouse', 'farmer.district']);
 
         return view('auth.pending-approval', compact('user'));
     }
@@ -272,11 +361,29 @@ class GoogleAuthController extends Controller
         return (bool) preg_match('/^\d+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/', $clientId);
     }
 
+    private function redirectAfterLogin(?User $user): RedirectResponse
+    {
+        if (! $user) {
+            return redirect()->route('login');
+        }
+
+        if ($user->role === 'petani' && ! $user->warehouse_id && $user->status === 'menunggu_persetujuan') {
+            return redirect()->route('farmer.complete-profile');
+        }
+
+        if (! $user->isActive() || ($user->role !== 'admin_operator' && ! $user->warehouse_id)) {
+            return redirect()->route('pending-approval');
+        }
+
+        return redirect()->intended(route('dashboard'));
+    }
+
     private function linkUnclaimedFarmerProfile(User $user, string $email): void
     {
         $farmer = Farmer::withoutGlobalScopes()
             ->where('email', $email)
             ->whereNull('user_id')
+            ->whereNotNull('warehouse_id')
             ->first();
 
         if (! $farmer) {

@@ -32,6 +32,8 @@ Route::middleware('guest')->group(function (): void {
 });
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('/complete-profile', [GoogleAuthController::class, 'showCompleteProfile'])->name('farmer.complete-profile');
+    Route::post('/complete-profile', [GoogleAuthController::class, 'storeCompleteProfile'])->name('farmer.complete-profile.store');
     Route::get('/pending-approval', [GoogleAuthController::class, 'pendingApproval'])->name('pending-approval');
     Route::post('/logout', [GoogleAuthController::class, 'logout'])->name('logout');
 });

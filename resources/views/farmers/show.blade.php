@@ -43,19 +43,21 @@
                 <p class="rounded-xl bg-neutral-50 p-3 text-xs text-neutral-600">{{ $farmer->address }}</p>
             @endif
 
-            @can('approve', $farmer)
-                <form method="POST" action="{{ route('farmers.status', $farmer) }}" class="space-y-2 border-t border-neutral-100 pt-4">
-                    @csrf
-                    @method('PATCH')
-                    <p class="text-xs font-semibold text-neutral-700">Verifikasi Admin Gudang</p>
-                    <input type="text" name="note" placeholder="Catatan / alasan penolakan (wajib jika ditolak)"
-                           class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-xs">
-                    <div class="flex gap-2">
-                        <button type="submit" name="status" value="aktif" class="flex-1 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white">Setujui / Konfirmasi</button>
-                        <button type="submit" name="status" value="ditolak" class="flex-1 rounded-xl bg-rose-600 px-3 py-2 text-xs font-semibold text-white">Tolak</button>
-                    </div>
-                </form>
-            @endcan
+            @if (in_array($farmer->status, ['menunggu_verifikasi', 'menunggu_persetujuan'], true))
+                @can('approve', $farmer)
+                    <form method="POST" action="{{ route('farmers.status', $farmer) }}" class="space-y-2 border-t border-neutral-100 pt-4">
+                        @csrf
+                        @method('PATCH')
+                        <p class="text-xs font-semibold text-neutral-700">Verifikasi Admin Gudang</p>
+                        <input type="text" name="note" placeholder="Catatan / alasan penolakan (wajib jika ditolak)"
+                               class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-xs">
+                        <div class="flex gap-2">
+                            <button type="submit" name="status" value="aktif" class="flex-1 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white">Setujui / Konfirmasi</button>
+                            <button type="submit" name="status" value="ditolak" class="flex-1 rounded-xl bg-rose-600 px-3 py-2 text-xs font-semibold text-white">Tolak</button>
+                        </div>
+                    </form>
+                @endcan
+            @endif
         </div>
 
         <div class="space-y-4 lg:col-span-2">

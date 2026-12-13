@@ -20,48 +20,57 @@
                 <p class="mt-0.5 text-xs text-stone-500">{{ now()->translatedFormat('F Y') }}</p>
             </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-            @php $authUser = auth()->user(); @endphp
-            @if ($authUser?->isRole('petugas_lapangan'))
-                <a href="{{ route('farmers.create') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-emerald-700">
-                    <span>+ Daftarkan Petani</span>
-                </a>
-                <a href="{{ route('fields.create') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-800/30 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-900 shadow-2xs transition hover:-translate-y-0.5 hover:bg-emerald-50">
-                    <span>+ Ajukan Lahan Baru</span>
-                </a>
-                <a href="{{ route('schedules.index') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-amber-700">
-                    <span>Update Jadwal Tanam</span>
-                </a>
-            @elseif ($authUser?->isRole('admin_gudang'))
-                @php
-                    $pendingSubmissions = (int) ($stats['pendingFields'] ?? 0) + (int) ($stats['pendingFarmers'] ?? 0);
-                    $verifyTargetRoute = ((int) ($stats['pendingFields'] ?? 0) === 0 && (int) ($stats['pendingFarmers'] ?? 0) > 0)
-                        ? route('farmers.index', ['status' => 'menunggu_verifikasi'])
-                        : route('fields.index', ['status' => 'menunggu_verifikasi']);
-                @endphp
-                <a href="{{ $verifyTargetRoute }}" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-emerald-700">
-                    <span>Verifikasi Pengajuan</span>
-                    @if ($pendingSubmissions > 0)
-                        <span class="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-stone-900 tabular-nums">{{ $pendingSubmissions }}</span>
+        <div class="flex flex-wrap items-center gap-2" data-dashboard-shortcuts>
+            @php
+                $authUser = auth()->user();
+                $pendingFarmersCount = (int) ($stats['pendingFarmers'] ?? 0);
+                $pendingFieldsCount = (int) ($stats['pendingFields'] ?? 0);
+                $pendingSubmissions = $pendingFarmersCount + $pendingFieldsCount;
+                $verifyRoute = ($pendingFieldsCount === 0 && $pendingFarmersCount > 0)
+                    ? route('farmers.index', ['status' => 'menunggu_verifikasi'])
+                    : route('fields.index', ['status' => 'menunggu_verifikasi']);
+
+                $primaryBtn = 'bg-emerald-800 text-white shadow-xs hover:bg-emerald-700';
+                $accentBtn = 'bg-amber-600 text-white shadow-xs hover:bg-amber-700';
+                $outlineBtn = 'border border-emerald-800/30 bg-white text-emerald-900 shadow-2xs hover:bg-emerald-50';
+                $neutralBtn = 'border border-stone-300 bg-white text-stone-800 shadow-2xs hover:bg-stone-50';
+
+                $shortcuts = match ($authUser?->role) {
+                    'admin_operator' => [
+                        ['Master Gudang', route('warehouses.index'), $primaryBtn, null],
+                        ['Master Kecamatan', route('districts.index'), $outlineBtn, null],
+                        ['Musim Tanam', route('seasons.index'), $neutralBtn, null],
+                        ['Manajemen Akun Admin Gudang', route('users.index'), $accentBtn, null],
+                    ],
+                    'admin_gudang' => [
+                        ['+ Setoran Panen', route('harvests.create'), $accentBtn, null],
+                        ['Input Grading Mutu', route('inspections.create'), $primaryBtn, null],
+                        ['Verifikasi Petani & Lahan', $verifyRoute, $outlineBtn, $pendingSubmissions > 0 ? $pendingSubmissions : null],
+                        ['Jadwal Tanam', route('schedules.index'), $neutralBtn, null],
+                    ],
+                    'petugas_lapangan' => [
+                        ['+ Daftarkan Petani Mitra', route('farmers.create'), $primaryBtn, null],
+                        ['+ Daftarkan Plot Lahan', route('fields.create'), $outlineBtn, null],
+                        ['Catat Realisasi Jadwal', route('schedules.index'), $accentBtn, null],
+                    ],
+                    'petani' => [
+                        ['Lahan Saya', route('fields.index'), $primaryBtn, null],
+                        ['Jadwal Tanam', route('schedules.index'), $outlineBtn, null],
+                        ['Riwayat Panen & Nota PDF', route('harvests.index'), $accentBtn, null],
+                    ],
+                    default => [],
+                };
+            @endphp
+
+            @foreach ($shortcuts as [$label, $href, $btnClass, $badgeCount])
+                <a href="{{ $href }}"
+                   class="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition hover:-translate-y-0.5 {{ $btnClass }}">
+                    <span>{{ $label }}</span>
+                    @if ($badgeCount !== null)
+                        <span class="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-stone-900 tabular-nums">{{ $badgeCount }}</span>
                     @endif
                 </a>
-                <a href="{{ route('harvests.create') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-amber-700">
-                    <span>+ Setoran Panen</span>
-                </a>
-                <a href="{{ route('inspections.create') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-800/30 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-900 shadow-2xs transition hover:-translate-y-0.5 hover:bg-emerald-50">
-                    <span>+ Grading Mutu</span>
-                </a>
-            @elseif ($authUser?->isRole('admin_operator'))
-                <a href="{{ route('warehouses.index') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-emerald-700">
-                    <span>Master Gudang</span>
-                </a>
-                <a href="{{ route('seasons.index') }}" class="inline-flex items-center gap-1.5 rounded-xl border border-emerald-800/30 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-900 shadow-2xs transition hover:-translate-y-0.5 hover:bg-emerald-50">
-                    <span>Musim Tanam</span>
-                </a>
-                <a href="{{ route('users.index') }}" class="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-amber-700">
-                    <span>Manajemen Akun Admin Gudang</span>
-                </a>
-            @endif
+            @endforeach
         </div>
     </div>
 

@@ -40,11 +40,19 @@
                 @if ($user->status === 'ditolak')
                     Mohon maaf, permohonan akses Anda belum dapat disetujui oleh pengelola gudang mitra.
                 @elseif ($user->status === 'nonaktif')
-                    Akun Anda sedang dinonaktifkan. Hubungi Admin Gudang atau Admin Operator untuk mengaktifkan kembali.
+                    Akun Anda sedang dinonaktifkan. Hubungi Admin Gudang terkait untuk mengaktifkan kembali.
                 @else
-                    Akun Anda sudah tercatat, namun masih menunggu persetujuan Admin Gudang / Admin Operator atau penautan gudang mitra sebelum dapat mengakses data kemitraan.
+                    Pendaftaran Anda telah dicatat dan sedang menunggu verifikasi dari
+                    <span class="font-semibold text-stone-900">Admin Gudang{{ $user->warehouse ? ' ('.$user->warehouse->name.')' : '' }}</span>
+                    sebelum dapat mengakses Portal Petani.
                 @endif
             </p>
+
+            @if (session('status'))
+                <div class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-left text-xs text-emerald-800">
+                    {{ session('status') }}
+                </div>
+            @endif
 
             @if ($user->rejection_reason)
                 <div class="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-left text-xs text-rose-800">

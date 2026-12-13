@@ -10,7 +10,7 @@
         <h1 class="text-2xl font-bold text-neutral-900">Manajemen &amp; Verifikasi Akun</h1>
         <p class="text-sm text-neutral-500">
             @if ($actor->isRole('admin_operator'))
-                Kelola akun Admin Gudang dan verifikasi pendaftaran akun baru berstatus menunggu persetujuan.
+                Kelola akun Admin Gudang untuk seluruh gudang mitra.
             @else
                 Kelola serta verifikasi akun Petugas Lapangan untuk gudang Anda.
             @endif
@@ -85,9 +85,7 @@
                                     @csrf
                                     <select name="role" class="rounded-lg border border-neutral-300 px-2 py-1 text-xs">
                                         @if ($actor->isRole('admin_operator'))
-                                            <option value="admin_gudang" @selected($target->role === 'admin_gudang')>admin_gudang</option>
-                                            <option value="petugas_lapangan" @selected($target->role === 'petugas_lapangan')>petugas_lapangan</option>
-                                            <option value="petani" @selected($target->role === 'petani')>petani</option>
+                                            <option value="admin_gudang" selected>admin_gudang</option>
                                         @else
                                             <option value="petugas_lapangan" selected>petugas_lapangan</option>
                                         @endif
@@ -99,13 +97,14 @@
                                                 <option value="{{ $wh->id }}" @selected($target->warehouse_id === $wh->id)>{{ $wh->name }}</option>
                                             @endforeach
                                         </select>
+                                    @else
+                                        <select name="district_id" class="rounded-lg border border-neutral-300 px-2 py-1 text-xs">
+                                            <option value="">-- Kecamatan --</option>
+                                            @foreach ($districts as $district)
+                                                <option value="{{ $district->id }}" @selected($target->fieldOfficer?->district_id === $district->id)>{{ $district->name }}</option>
+                                            @endforeach
+                                        </select>
                                     @endif
-                                    <select name="district_id" class="rounded-lg border border-neutral-300 px-2 py-1 text-xs">
-                                        <option value="">-- Kecamatan --</option>
-                                        @foreach ($districts as $district)
-                                            <option value="{{ $district->id }}" @selected($target->fieldOfficer?->district_id === $district->id)>{{ $district->name }}</option>
-                                        @endforeach
-                                    </select>
                                     <button type="submit" name="action" value="approve" class="rounded-lg bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white">Setujui</button>
                                     <input type="text" name="rejection_reason" placeholder="Alasan tolak" class="w-28 rounded-lg border border-neutral-300 px-2 py-1 text-xs">
                                     <button type="submit" name="action" value="reject" class="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white">Tolak</button>

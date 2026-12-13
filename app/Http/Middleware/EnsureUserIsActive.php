@@ -16,6 +16,10 @@ class EnsureUserIsActive
             return redirect()->route('login');
         }
 
+        if ($user->role === 'petani' && ! $user->warehouse_id && $user->status === 'menunggu_persetujuan') {
+            return redirect()->route('farmer.complete-profile');
+        }
+
         if (! $user->isActive()) {
             return redirect()->route('pending-approval');
         }
