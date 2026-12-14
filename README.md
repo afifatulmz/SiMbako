@@ -1,4 +1,7 @@
-# SiMbako — Sistem Informasi Manajemen Kemitraan Tembakau Jember
+<div align="center">
+  <img src="Dokum/logo_simbako.png" alt="Logo SiMbako" width="140">
+  <h1>SiMbako — Sistem Informasi Manajemen Kemitraan Tembakau Jember</h1>
+</div>
 
 **SiMbako** adalah aplikasi web terintegrasi berbasis **Laravel 13** untuk mengelola kemitraan budidaya hingga penerimaan dan *grading* hasil panen tembakau Kabupaten Jember (**Besuki Na-Oogst / BNO**, **Voor-Oogst / Casturi**, dan **Tembakau Bawah Naungan / TBN**) secara transparan dari lahan ke gudang.
 
